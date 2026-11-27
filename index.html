@@ -947,6 +947,95 @@
     transform: scale(0.82);
     transform-origin: bottom right;
   }
+
+  /* =========================================================================
+     DORA VIVA - PRESENÇA LATERAL, APRESENTAÇÃO E MOVIMENTOS DISCRETOS
+     ========================================================================= */
+  #robotWrapper {
+    /* Modo espera: robô parcialmente recolhido para fora da borda direita,
+       como um widget lateral. A parte visível continua clicável. */
+    right: -62px;
+    bottom: 22px;
+    opacity: .78;
+    transform-origin: bottom right;
+    filter: saturate(.88);
+    transition: right .4s cubic-bezier(.2,.8,.2,1), opacity .35s ease, filter .35s ease;
+  }
+  /* Ao aproximar o mouse, a DORA aparece por inteiro; na apresentação
+     inicial também fica totalmente visível. */
+  #robotWrapper:hover,
+  #doraLayer.dora-em-acao #robotWrapper,
+  #doraLayer.dora-introducao #robotWrapper {
+    right: 8px;
+  }
+  #doraLayer.chat-aberto #robotWrapper {
+    right: 18px;
+  }
+  #robotWrapper #robot-svg {
+    width: 96px;
+    height: 84px;
+  }
+  /* Não exibir dicas ou textos acima da DORA enquanto ela aguarda */
+  #hintClick {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+  #robotWrapper:hover,
+  #doraLayer.dora-em-acao #robotWrapper {
+    opacity: 1;
+    filter: saturate(1.12);
+  }
+  #robotWrapper #robot-svg {
+    animation: dora-respirar 4.8s ease-in-out infinite;
+  }
+  #robotHead { transform-box: fill-box; transform-origin: 50% 75%; }
+  #doraLayer.dora-introducao #robotWrapper { opacity: 1; }
+  #doraApresentacao {
+    position: fixed;
+    right: 112px;
+    bottom: 104px;
+    max-width: 260px;
+    padding: 11px 15px;
+    border: 1px solid rgba(96,165,250,.55);
+    border-radius: 14px 14px 4px 14px;
+    background: rgba(11,19,43,.91);
+    color: #f8fafc;
+    box-shadow: 0 10px 30px rgba(0,0,0,.28);
+    font-size: 12px;
+    line-height: 1.45;
+    opacity: 0;
+    transform: translate(18px, 8px) scale(.94);
+    pointer-events: none;
+    z-index: 955;
+    backdrop-filter: blur(8px);
+  }
+  #doraApresentacao strong { color: #93c5fd; display:block; margin-bottom:3px; }
+  #doraApresentacao.visivel {
+    opacity: 1;
+    transform: translate(0,0) scale(1);
+    transition: opacity .35s ease, transform .45s cubic-bezier(.2,.8,.2,1);
+  }
+  #doraLayer.dora-introducao #doraApresentacao { opacity:1; }
+  @keyframes dora-respirar {
+    0%,100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-3px) rotate(-1deg); }
+  }
+  @keyframes dora-piscar-luz {
+    0%,100% { opacity:.72; }
+    50% { opacity:1; }
+  }
+  #antennaLight { animation: dora-piscar-luz 2.2s ease-in-out infinite; }
+  @media (max-width:640px) {
+    #robotWrapper { right:-5px; bottom:10px; }
+    #robotWrapper #robot-svg { width:78px; height:68px; }
+    #doraApresentacao { right:72px; bottom:76px; max-width:210px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #robotWrapper #robot-svg, #antennaLight { animation:none !important; }
+    #doraApresentacao { transition:none !important; }
+  }
+
   </style>
 </head>
 <body class="app-unificada">
@@ -1304,8 +1393,13 @@
     </div>
   </div>
 
+  <div id="doraApresentacao" role="status" aria-live="polite">
+    <strong>Olá! Eu sou a DORA 👋</strong>
+    Estou por aqui acompanhando o processo. Quando precisar, é só clicar em mim!
+  </div>
+
   <!-- ROBÔ SVG ARTICULADO -->
-  <div class="robot-wrapper" id="robotWrapper" onclick="alternarChat()" title="Abrir DORA (Ctrl + /)">
+  <div class="robot-wrapper" id="robotWrapper" onclick="alternarChat()" title="Abrir DORA">
     <svg id="robot-svg" viewBox="0 0 200 175" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <clipPath id="clipEyeLeft">
@@ -2453,7 +2547,7 @@ function renderConcatenar(){
   const filtrados = busca ? STORE.concatenar.filter(item => norm(item.texto).includes(busca)) : STORE.concatenar;
   if(cnt) cnt.textContent = filtrados.length + ' registros';
   if(!filtrados.length){ tbody.innerHTML = '<tr><td class="empty-msg">Nenhum registro concatenado.</td></tr>'; return; }
-  tbody.innerHTML = filtrados.map(item => `<tr><td><code style="font-family:monospace; font-size:.88rem; background:var(--sub-surface); color:var(--text); padding:6px 10px; display:block; white-space:pre; border-radius:4px; border:1px solid var(--border);">${item.texto}</code></td></tr>`).join('');
+  tbody.innerHTML = filtrados.map(item => `<tr><td><code style="font-family:monospace; font-size:.88rem; background:var(--sub-surface); color:var(--text); padding:6px 10px; display:block; white:pre; border-radius:4px; border:1px solid var(--border);">${item.texto}</code></td></tr>`).join('');
 }
 
 function baixarConcatenarTxt(){
@@ -2876,7 +2970,7 @@ function articularBocaPorCaractere(char) {
 
   const hCenter = isVogalAberta ? 1.85 : (isVogalFechada ? 1.25 : 0.9);
   const hMid = isVogalAberta ? 1.55 : (isVogalFechada ? 1.1 : 0.75);
-  const hEdge = isVogalAberta ? 1.15 : 0.65;
+  const hEdge = isVogalAberta ? 1.15 : (isVogalFechada ? 0.85 : 0.65);
 
   gsap.to("#bar3", { scaleY: hCenter, transformOrigin: "center", duration: 0.065, overwrite: true });
   gsap.to(["#bar2", "#bar4"], { scaleY: hMid, transformOrigin: "center", duration: 0.065, overwrite: true });
@@ -3605,11 +3699,11 @@ function solicitarEtapa(numeroDesejado) {
         `⚠️ Notei que você pulou a <b>${primeiraPendente.label}</b> para ir direto na <b>${etapaAlvoObj.label}</b>.\n\nVocê realmente quer pular o processo porque está apenas observando, ou clicou sem querer?`,
         [
           {
-            texto: "✅ Sim
+            texto: "✅ Sim (apenas observando / quero pular)",
             acao: () => responderConfirmacaoPulo(true)
           },
           {
-            texto: "↩️ Não",
+            texto: "↩️ Não (desculpe, fiz desatento)",
             classe: "btn-danger",
             acao: () => responderConfirmacaoPulo(false)
           }
@@ -4108,6 +4202,109 @@ function escaparHTML(str) {
       }
     });
   }
+})();
+</script>
+
+<script>
+/* =========================================================================
+   SCRIPT 4 - PRESENÇA ANIMADA DA DORA
+   Não captura tela: reage apenas à abertura do site e aos eventos da interface.
+   ========================================================================= */
+(function () {
+  'use strict';
+  var layer = document.getElementById('doraLayer');
+  var robot = document.getElementById('robotWrapper');
+  var head = document.getElementById('robotHead');
+  var bubble = document.getElementById('doraApresentacao');
+  var chat = document.getElementById('chatContainer');
+  if (!layer || !robot || !bubble) return;
+
+  var reduzido = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var temporizador = null;
+  var ocupado = false;
+
+  function animar(alvo, props) {
+    if (window.gsap && !reduzido) {
+      window.gsap.to(alvo, Object.assign({ overwrite: 'auto' }, props));
+    }
+  }
+
+  function apresentar() {
+    if (sessionStorage.getItem('dora_apresentada_sessao') === '1') return;
+    sessionStorage.setItem('dora_apresentada_sessao', '1');
+    layer.classList.add('dora-introducao', 'dora-em-acao');
+    bubble.classList.add('visivel');
+
+    if (!reduzido && window.gsap) {
+      window.gsap.fromTo(robot,
+        { x: 105, y: 8, rotation: -7, scale: .88, opacity: .25 },
+        { x: -7, y: -5, rotation: 5, scale: 1.08, opacity: 1,
+          duration: .95, ease: 'back.out(1.5)',
+          onComplete: function () {
+            window.gsap.to(robot, { rotation: 0, scale: 1, x: 0, y: 0, duration: .45 });
+          }
+        }
+      );
+      if (head) window.gsap.fromTo(head, { rotation: -9 }, { rotation: 0, duration: .8, delay: .25, ease: 'elastic.out(1,.5)' });
+    } else {
+      robot.style.opacity = '1';
+    }
+
+    window.setTimeout(function () {
+      bubble.classList.remove('visivel');
+      layer.classList.remove('dora-introducao', 'dora-em-acao');
+    }, 4300);
+  }
+
+  function observarDeLado() {
+    if (ocupado || document.hidden || (chat && chat.classList.contains('ativo'))) return;
+    ocupado = true;
+    layer.classList.add('dora-em-acao');
+
+    if (!reduzido && window.gsap) {
+      var tl = window.gsap.timeline({
+        onComplete: function () {
+          layer.classList.remove('dora-em-acao');
+          ocupado = false;
+          agendarProximo();
+        }
+      });
+      tl.to(robot, { x: -34, y: -7, rotation: -4, scale: 1.04, opacity: 1, duration: .55, ease: 'power2.out' })
+        .to(head, { rotation: 8, duration: .28, yoyo: true, repeat: 1, transformOrigin: '50% 75%', ease: 'sine.inOut' }, '-=.15')
+        .to(robot, { x: 0, y: 0, rotation: 0, scale: 1, opacity: .78, duration: .7, ease: 'power2.inOut' });
+    } else {
+      layer.classList.remove('dora-em-acao');
+      ocupado = false;
+      agendarProximo();
+    }
+  }
+
+  function agendarProximo() {
+    window.clearTimeout(temporizador);
+    temporizador = window.setTimeout(observarDeLado, 14000 + Math.random() * 14000);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && !ocupado) agendarProximo();
+  });
+  if (chat) {
+    new MutationObserver(function () {
+      if (chat.classList.contains('ativo')) {
+        window.clearTimeout(temporizador);
+        ocupado = false;
+        if (window.gsap) window.gsap.killTweensOf([robot, head]);
+        robot.style.transform = '';
+      } else {
+        agendarProximo();
+      }
+    }).observe(chat, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  window.addEventListener('load', function () {
+    window.setTimeout(apresentar, 650);
+    agendarProximo();
+  }, { once: true });
 })();
 </script>
 </body>
