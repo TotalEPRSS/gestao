@@ -2,331 +2,963 @@
 <html lang="pt-BR">
 <head>
   <link rel="icon" type="image/png" href="./logo.png">
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sistema WMS - Gestão de Armazém e Posições</title>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<style>
-:root {
-  --bg: #0b0f19;
-  --surface: #131b2e;
-  --sub-surface: #0f172a;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-light: rgba(37, 99, 235, 0.12);
-  --accent-red: #dc2626;
-  --accent-red-hover: #b91c1c;
-  --accent-red-light: rgba(220, 38, 38, 0.12);
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --border: #1e293b;
-  --title-color: #60a5fa;
-  --table-hover: #1a2538;
-  --success: #16a34a;
-  --warning: #d97706;
-  --danger: #dc2626;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.2), 0 2px 4px -1px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.5);
-  --radius: 7px;
-}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema WMS - Gestão de Armazém e Posições</title>
 
-body.light-mode {
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --sub-surface: #f1f5f9;
-  --text: #0f172a;
-  --muted: #64748b;
-  --border: #cbd5e1;
-  --title-color: #1d4ed8;
-  --table-hover: #f1f5f9;
-  --primary-light: rgba(37, 99, 235, 0.08);
-  --accent-red-light: rgba(220, 38, 38, 0.08);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
-  --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.12);
-}
+  <!-- Bibliotecas: GSAP, Lenis (DORA) e SheetJS (WMS) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; }
-body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; letter-spacing: .005em; transition: background 0.2s ease, color 0.2s ease; }
+  <style>
+  /* =========================================================================
+     0. RESET ÚNICO DA APLICAÇÃO
+     ========================================================================= */
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+  *::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
-header { 
-  background: var(--surface); 
-  border-bottom: 2px solid var(--border); 
-  padding: 14px 24px; 
-  display: flex; 
-  align-items: center; 
-  gap: 12px; 
-  box-shadow: var(--shadow-sm);
-  z-index: 20;
-}
-.logo { font-size: 1.4rem; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--primary); color: #fff; }
+  html, body { height: 100%; }
 
-.logo-total {
-  height: 32px;
-  width: auto;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
-  transition: filter 0.2s ease;
-}
+  /* =========================================================================
+     1. TEMA DO WMS
+     ========================================================================= */
+  :root {
+    --bg: #0b0f19;
+    --surface: #131b2e;
+    --sub-surface: #0f172a;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-light: rgba(37, 99, 235, 0.12);
+    --accent-red: #dc2626;
+    --accent-red-hover: #b91c1c;
+    --accent-red-light: rgba(220, 38, 38, 0.12);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #1e293b;
+    --title-color: #60a5fa;
+    --table-hover: #1a2538;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.2), 0 2px 4px -1px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.5);
+    --radius: 7px;
 
-body.light-mode .logo-total {
-  filter: none;
-}
-.hbtn { 
-  background: var(--surface); 
-  border: 1px solid var(--border); 
-  color: var(--text); 
-  padding: 8px 14px; 
-  border-radius: var(--radius); 
-  font-size: 0.82rem; 
-  font-weight: 600; 
-  cursor: pointer; 
-  display: inline-flex; 
-  align-items: center; 
-  gap: 6px; 
-  transition: all 0.2s ease; 
-  box-shadow: var(--shadow-sm);
-}
-.hbtn:hover { background: var(--primary-light); border-color: var(--primary); color: var(--title-color); transform: translateY(-1px); }
-.hbtn.success { background: rgba(22, 163, 74, 0.1); color: #16a34a; border-color: rgba(22, 163, 74, 0.3); }
-body:not(.light-mode) .hbtn.success { color: #4ade80; }
-.hbtn.success:hover { background: rgba(22, 163, 74, 0.2); }
-.hbtn.danger { background: var(--accent-red-light); color: var(--accent-red); border-color: rgba(220, 38, 38, 0.3); }
-body:not(.light-mode) .hbtn.danger { color: #f87171; }
-.hbtn.danger:hover { background: rgba(220, 38, 38, 0.2); }
+    /* Variáveis da Assistente DORA */
+    --dora-bg-page: #070b14;
+    --dora-navy-dark: #0b132b;
+    --dora-navy-panel: #111c3a;
+    --dora-royal-blue: #1d4ed8;
+    --dora-royal-hover: #2563eb;
+    --dora-tex-red: #e11d48;
+    --dora-text-main: #f8fafc;
+    --dora-text-sub: #94a3b8;
+    --dora-border-subtle: rgba(255, 255, 255, 0.1);
+    --dora-border-accent: rgba(59, 130, 246, 0.45);
+    --dora-msg-bot: #172344;
+    --dora-msg-user: #1d4ed8;
+    --dora-online-green: #10b981;
+  }
 
-nav { 
-  background: var(--surface); 
-  border-bottom: 1px solid var(--border); 
-  display: flex; 
-  padding: 0 20px; 
-  gap: 6px; 
-  overflow-x: auto; 
-}
-nav button { 
-  background: none; 
-  border: none; 
-  padding: 14px 18px; 
-  font-size: 0.85rem; 
-  font-weight: 600; 
-  color: var(--muted); 
-  cursor: pointer; 
-  border-bottom: 3px solid transparent; 
-  white-space: nowrap; 
-  transition: all 0.2s; 
-  position: relative;
-}
-nav button:hover { color: var(--title-color); background: rgba(125, 125, 125, 0.05); }
-nav button.active { color: var(--title-color); border-bottom-color: var(--accent-red); background: rgba(125, 125, 125, 0.07); }
+  body.light-mode {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --sub-surface: #f1f5f9;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --title-color: #1d4ed8;
+    --table-hover: #f1f5f9;
+    --primary-light: rgba(37, 99, 235, 0.08);
+    --accent-red-light: rgba(220, 38, 38, 0.08);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+    --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.12);
+  }
 
-nav button.active::after {
-  content: "";
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: -1px;
-  height: 2px;
-  background: var(--accent-red);
-  border-radius: 2px 2px 0 0;
-}
+  #wmsApp *, #wmsApp *::before, #wmsApp *::after {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  }
 
-main { flex: 1; overflow: hidden; padding: 20px; display: flex; background: transparent; }
-.tab { display: none; width: 100%; height: 100%; flex-direction: column; }
-.tab.active { display: flex; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    letter-spacing: .005em;
+    transition: background 0.2s ease, color 0.2s ease;
+    overflow: hidden;
+  }
 
-.card { 
-  background: var(--surface); 
-  border: 1px solid var(--border); 
-  border-radius: var(--radius); 
-  display: flex; 
-  flex-direction: column; 
-  height: 100%; 
-  overflow: hidden; 
-  box-shadow: var(--shadow-md); 
-  position: relative;
-}
-.card h2 { 
-  font-size: 1.05rem; 
-  font-weight: 700; 
-  color: var(--title-color); 
-  padding: 18px 20px; 
-  border-bottom: 1px solid var(--border); 
-  display: flex; 
-  align-items: center; 
-  gap: 10px; 
-  background: var(--sub-surface);
-}
-.cnt { background: var(--primary-light); padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; color: var(--title-color); border: 1px solid rgba(37, 99, 235, 0.3); font-weight: 600; }
+  #wmsApp {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
 
-.toolbar { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; background: var(--sub-surface); flex-wrap: wrap; }
-.toolbar label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
-.toolbar select, .toolbar input[type="search"] { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; font-size: 0.85rem; color: var(--text); outline: none; transition: border-color 0.2s; }
-.toolbar select:focus, .toolbar input[type="search"]:focus { border-color: var(--primary); }
-.toolbar input[type="search"] { width: 240px; }
+  header { 
+    background: var(--surface); 
+    border-bottom: 2px solid var(--border); 
+    padding: 14px 24px; 
+    display: flex; 
+    align-items: center; 
+    gap: 12px; 
+    box-shadow: var(--shadow-sm);
+    z-index: 20;
+  }
+  .logo { font-size: 1.4rem; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--primary); color: #fff; }
 
-.btn { 
-  background: var(--primary); 
-  color: #fff; 
-  border: none; 
-  padding: 8px 16px; 
-  border-radius: var(--radius); 
-  font-size: 0.85rem; 
-  font-weight: 700; 
-  cursor: pointer; 
-  display: inline-flex; 
-  align-items: center; 
-  gap: 6px; 
-  box-shadow: var(--shadow-sm); 
-  transition: all 0.2s ease;
-}
-.btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
-.btn.ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
-.btn.ghost:hover { background: var(--bg); border-color: var(--primary); color: var(--title-color); }
-.btn.green { background: var(--success); color: #fff; }
-.btn.green:hover { background: #15803d; }
-.btn.amber { background: var(--warning); color: #fff; }
-.btn.amber:hover { background: #b45309; }
-.btn.red { background: var(--accent-red); color: #fff; }
-.btn.red:hover { background: var(--accent-red-hover); }
-.btn.sm { padding: 5px 10px; font-size: 0.78rem; }
+  .logo-total {
+    height: 32px;
+    width: auto;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+    transition: filter 0.2s ease;
+  }
 
-.table-wrap { flex: 1; overflow: auto; width: 100%; background: var(--surface); }
-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
-th { background: var(--sub-surface); position: sticky; top: 0; z-index: 10; padding: 12px 20px; font-weight: 700; color: var(--title-color); border-bottom: 2px solid var(--border); letter-spacing: 0.025em; }
-td { padding: 12px 20px; border-bottom: 1px solid var(--border); color: var(--text); }
-tr:hover td { background: var(--table-hover); }
-.empty-msg { text-align: center; color: var(--muted); padding: 40px !important; font-style: italic; }
+  body.light-mode .logo-total {
+    filter: none;
+  }
 
-.badge-cat { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.025em; }
+  .hbtn { 
+    background: var(--surface); 
+    border: 1px solid var(--border); 
+    color: var(--text); 
+    padding: 8px 14px; 
+    border-radius: var(--radius); 
+    font-size: 0.82rem; 
+    font-weight: 600; 
+    cursor: pointer; 
+    display: inline-flex; 
+    align-items: center; 
+    gap: 6px; 
+    transition: all 0.2s ease; 
+    box-shadow: var(--shadow-sm);
+  }
+  .hbtn:hover { background: var(--primary-light); border-color: var(--primary); color: var(--title-color); transform: translateY(-1px); }
+  .hbtn.success { background: rgba(22, 163, 74, 0.1); color: #16a34a; border-color: rgba(22, 163, 74, 0.3); }
+  body:not(.light-mode) .hbtn.success { color: #4ade80; }
+  .hbtn.success:hover { background: rgba(22, 163, 74, 0.2); }
+  .hbtn.danger { background: var(--accent-red-light); color: var(--accent-red); border-color: rgba(220, 38, 38, 0.3); }
+  body:not(.light-mode) .hbtn.danger { color: #f87171; }
+  .hbtn.danger:hover { background: rgba(220, 38, 38, 0.2); }
 
-.panel-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(2px); z-index: 99; display: none; opacity: 0; transition: opacity 0.3s ease; }
-.panel-overlay.show { display: block; opacity: 1; }
+  nav { 
+    background: var(--surface); 
+    border-bottom: 1px solid var(--border); 
+    display: flex; 
+    padding: 0 20px; 
+    gap: 6px; 
+    overflow-x: auto; 
+  }
+  nav button { 
+    background: none; 
+    border: none; 
+    padding: 14px 18px; 
+    font-size: 0.85rem; 
+    font-weight: 600; 
+    color: var(--muted); 
+    cursor: pointer; 
+    border-bottom: 3px solid transparent; 
+    white-space: nowrap; 
+    transition: all 0.2s; 
+    position: relative;
+  }
+  nav button:hover { color: var(--title-color); background: rgba(125, 125, 125, 0.05); }
+  nav button.active { color: var(--title-color); border-bottom-color: var(--accent-red); background: rgba(125, 125, 125, 0.07); }
 
-.panel {
-  position: fixed !important;
-  top: 0 !important;
-  right: 0 !important;
-  width: 1200px !important;
-  max-width: 98vw !important;
-  height: 100vh !important;
-  background: var(--surface) !important;
-  z-index: 100 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  box-shadow: var(--shadow-lg) !important;
-  transform: translateX(100%);
-  transition: transform 0.3s ease;
-  border-left: 1px solid var(--border);
-}
-.panel.show { transform: translateX(0) !important; }
+  nav button.active::after {
+    content: "";
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: -1px;
+    height: 2px;
+    background: var(--accent-red);
+    border-radius: 2px 2px 0 0;
+  }
 
-.panel header { 
-  background: var(--surface) !important; 
-  border-bottom: 1px solid var(--border) !important; 
-  padding: 14px 20px !important; 
-  display: flex !important; 
-  align-items: center !important; 
-  justify-content: space-between !important; 
-}
-.panel header h2 { font-size: 1rem !important; color: var(--title-color) !important; background: transparent !important; padding: 0 !important; border: none !important; }
-.p-close { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--muted); transition: color 0.2s; width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
-.p-close:hover { background: var(--accent-red-light); color: var(--accent-red); }
+  main { flex: 1; overflow: hidden; padding: 20px; display: flex; background: transparent; }
+  .tab { display: none; width: 100%; height: 100%; flex-direction: column; }
+  .tab.active { display: flex; }
 
-.panel .p-body { 
-  flex: 1 !important; 
-  overflow-y: auto !important; 
-  padding: 16px !important; 
-  display: flex !important; 
-  flex-direction: column !important; 
-  gap: 12px !important; 
-  background: var(--bg) !important; 
-}
+  .card { 
+    background: var(--surface); 
+    border: 1px solid var(--border); 
+    border-radius: var(--radius); 
+    display: flex; 
+    flex-direction: column; 
+    height: 100%; 
+    overflow: hidden; 
+    box-shadow: var(--shadow-md); 
+    position: relative;
+  }
+  .card h2 { 
+    font-size: 1.05rem; 
+    font-weight: 700; 
+    color: var(--title-color); 
+    padding: 18px 20px; 
+    border-bottom: 1px solid var(--border); 
+    display: flex; 
+    align-items: center; 
+    gap: 10px; 
+    background: var(--sub-surface);
+  }
+  .cnt { background: var(--primary-light); padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; color: var(--title-color); border: 1px solid rgba(37, 99, 235, 0.3); font-weight: 600; }
 
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-bottom: 14px; }
-.form-group { display: flex; flex-direction: column; gap: 5px; }
-.form-group.full { grid-column: span 2; }
-.form-group label { font-size: 0.73rem; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
-.form-group input { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; font-size: 0.9rem; color: var(--text); outline: none; transition: border-color 0.2s; }
-.form-group input:focus { border-color: var(--primary); }
+  .toolbar { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; background: var(--sub-surface); flex-wrap: wrap; }
+  .toolbar label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+  .toolbar select, .toolbar input[type="search"] { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; font-size: 0.85rem; color: var(--text); outline: none; transition: border-color 0.2s; }
+  .toolbar select:focus, .toolbar input[type="search"]:focus { border-color: var(--primary); }
+  .toolbar input[type="search"] { width: 240px; }
 
-.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(2px); z-index: 200; display: none; opacity: 0; transition: opacity 0.3s ease; }
-.modal-overlay.show { display: block; opacity: 1; }
+  .btn { 
+    background: var(--primary); 
+    color: #fff; 
+    border: none; 
+    padding: 8px 16px; 
+    border-radius: var(--radius); 
+    font-size: 0.85rem; 
+    font-weight: 700; 
+    cursor: pointer; 
+    display: inline-flex; 
+    align-items: center; 
+    gap: 6px; 
+    box-shadow: var(--shadow-sm); 
+    transition: all 0.2s ease;
+  }
+  .btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+  .btn.ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+  .btn.ghost:hover { background: var(--bg); border-color: var(--primary); color: var(--title-color); }
+  .btn.green { background: var(--success); color: #fff; }
+  .btn.green:hover { background: #15803d; }
+  .btn.amber { background: var(--warning); color: #fff; }
+  .btn.amber:hover { background: #b45309; }
+  .btn.red { background: var(--accent-red); color: #fff; }
+  .btn.red:hover { background: var(--accent-red-hover); }
+  .btn.sm { padding: 5px 10px; font-size: 0.78rem; }
 
-.modal { 
-  position: fixed; 
-  top: 50%; 
-  left: 50%; 
-  transform: translate(-50%, -50%) scale(0.95); 
-  background: var(--surface); 
-  border-radius: 9px; 
-  padding: 24px; 
-  width: 90%; 
-  max-width: 440px; 
-  z-index: 201; 
-  box-shadow: var(--shadow-lg); 
-  transition: all 0.2s ease; 
-  opacity: 0; 
-  pointer-events: none; 
-  border: 1px solid var(--border); 
-}
-.modal-overlay.show .modal { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
-.modal h3 { font-size: 1.2rem; margin-bottom: 10px; color: var(--title-color); font-weight: 700; }
-.modal p { font-size: 0.9rem; color: var(--muted); margin-bottom: 24px; line-height: 1.5; }
-.m-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  .table-wrap { flex: 1; overflow: auto; width: 100%; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+  th { background: var(--sub-surface); position: sticky; top: 0; z-index: 10; padding: 12px 20px; font-weight: 700; color: var(--title-color); border-bottom: 2px solid var(--border); letter-spacing: 0.025em; }
+  td { padding: 12px 20px; border-bottom: 1px solid var(--border); color: var(--text); }
+  tr:hover td { background: var(--table-hover); }
+  .empty-msg { text-align: center; color: var(--muted); padding: 40px !important; font-style: italic; }
 
-#toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 300; display: flex; flex-direction: column; gap: 10px; }
-.toast { 
-  background: var(--surface); 
-  border: 1px solid var(--border); 
-  padding: 14px 18px; 
-  border-radius: var(--radius); 
-  box-shadow: var(--shadow-lg); 
-  font-size: 0.88rem; 
-  font-weight: 500; 
-  color: var(--text);
-  display: flex; 
-  align-items: center; 
-  gap: 12px; 
-  animation: slideIn 0.25s ease; 
-  max-width: 380px; 
-}
-.toast.success { border-left: 5px solid var(--success); }
-.toast.error { border-left: 5px solid var(--accent-red); }
-.toast.warning { border-left: 5px solid var(--warning); }
-.toast.info { border-left: 5px solid var(--primary); }
+  .badge-cat { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.025em; }
 
-@keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .panel-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(2px); z-index: 99; display: none; opacity: 0; transition: opacity 0.3s ease; }
+  .panel-overlay.show { display: block; opacity: 1; }
 
-@keyframes piscarAlertaSimples {
-  0% { background-color: var(--surface); border-color: var(--border); }
-  50% { background-color: rgba(220, 38, 38, 0.2); border-color: var(--accent-red); color: #fca5a5; }
-  100% { background-color: var(--surface); border-color: var(--border); }
-}
-.btn-piscando { animation: piscarAlertaSimples 1.2s infinite ease-in-out; }
+  .panel {
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    width: 1200px !important;
+    max-width: 98vw !important;
+    height: 100vh !important;
+    background: var(--surface) !important;
+    z-index: 100 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    box-shadow: var(--shadow-lg) !important;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+    border-left: 1px solid var(--border);
+  }
+  .panel.show { transform: translateX(0) !important; }
 
-* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
-*::-webkit-scrollbar { width: 8px; height: 8px; }
-*::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
-*::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  .panel header { 
+    background: var(--surface) !important; 
+    border-bottom: 1px solid var(--border) !important; 
+    padding: 14px 20px !important; 
+    display: flex !important; 
+    align-items: center !important; 
+    justify-content: space-between !important; 
+  }
+  .panel header h2 { font-size: 1rem !important; color: var(--title-color) !important; background: transparent !important; padding: 0 !important; border: none !important; }
+  .p-close { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--muted); transition: color 0.2s; width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .p-close:hover { background: var(--accent-red-light); color: var(--accent-red); }
 
-#filtroCatErros {
-  background-color: var(--surface) !important;
-  color: var(--text) !important;
-  border: 1px solid var(--border) !important;
-}
-#filtroCatErros option {
-  background-color: var(--surface);
-  color: var(--text);
-}
-</style>
+  .panel .p-body { 
+    flex: 1 !important; 
+    overflow-y: auto !important; 
+    padding: 16px !important; 
+    display: flex !important; 
+    flex-direction: column !important; 
+    gap: 12px !important; 
+    background: var(--bg) !important; 
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-bottom: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: span 2; }
+  .form-group label { font-size: 0.73rem; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
+  .form-group input { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; font-size: 0.9rem; color: var(--text); outline: none; transition: border-color 0.2s; }
+  .form-group input:focus { border-color: var(--primary); }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(2px); z-index: 200; display: none; opacity: 0; transition: opacity 0.3s ease; }
+  .modal-overlay.show { display: block; opacity: 1; }
+
+  .modal { 
+    position: fixed; 
+    top: 50%; 
+    left: 50%; 
+    transform: translate(-50%, -50%) scale(0.95); 
+    background: var(--surface); 
+    border-radius: 9px; 
+    padding: 24px; 
+    width: 90%; 
+    max-width: 440px; 
+    z-index: 201; 
+    box-shadow: var(--shadow-lg); 
+    transition: all 0.2s ease; 
+    opacity: 0; 
+    pointer-events: none; 
+    border: 1px solid var(--border); 
+  }
+  .modal-overlay.show .modal { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
+  .modal h3 { font-size: 1.2rem; margin-bottom: 10px; color: var(--title-color); font-weight: 700; }
+  .modal p { font-size: 0.9rem; color: var(--muted); margin-bottom: 24px; line-height: 1.5; }
+  .m-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+  #toast-container { position: fixed; bottom: 20px; left: 20px; z-index: 300; display: flex; flex-direction: column; gap: 10px; }
+  .toast { 
+    background: var(--surface); 
+    border: 1px solid var(--border); 
+    padding: 14px 18px; 
+    border-radius: var(--radius); 
+    box-shadow: var(--shadow-lg); 
+    font-size: 0.88rem; 
+    font-weight: 500; 
+    color: var(--text);
+    display: flex; 
+    align-items: center; 
+    gap: 12px; 
+    animation: slideIn 0.25s ease; 
+    max-width: 380px; 
+  }
+  .toast.success { border-left: 5px solid var(--success); }
+  .toast.error { border-left: 5px solid var(--accent-red); }
+  .toast.warning { border-left: 5px solid var(--warning); }
+  .toast.info { border-left: 5px solid var(--primary); }
+
+  @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  @keyframes piscarAlertaSimples {
+    0% { background-color: var(--surface); border-color: var(--border); }
+    50% { background-color: rgba(220, 38, 38, 0.2); border-color: var(--accent-red); color: #fca5a5; }
+    100% { background-color: var(--surface); border-color: var(--border); }
+  }
+  .btn-piscando { animation: piscarAlertaSimples 1.2s infinite ease-in-out; }
+
+  #filtroCatErros {
+    background-color: var(--surface) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--border) !important;
+  }
+  #filtroCatErros option {
+    background-color: var(--surface);
+    color: var(--text);
+  }
+
+  /* =========================================================================
+     2. CAMADA DA DORA (PREFIXADA --dora-* PARA NÃO VAZAR)
+     ========================================================================= */
+  #doraLayer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 900;
+    font-family: 'Segoe UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    color: var(--dora-text-main);
+  }
+  #doraLayer * {
+    font-family: 'Segoe UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+  #doraLayer .robot-wrapper,
+  #doraLayer .hint-click {
+    pointer-events: auto;
+  }
+
+  .robot-wrapper {
+    position: fixed;
+    bottom: 18px;
+    right: 22px;
+    cursor: pointer;
+    z-index: 950;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    will-change: transform;
+    transition: transform 0.25s ease;
+  }
+
+  #robot-svg {
+    width: 112px;
+    height: 98px;
+    overflow: visible;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
+  }
+
+  .hint-click {
+    position: fixed;
+    bottom: 122px;
+    right: 24px;
+    background: var(--dora-navy-panel);
+    border: 1px solid var(--dora-border-accent);
+    padding: 7px 14px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--dora-text-main);
+    pointer-events: none;
+    z-index: 940;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  .chat-container {
+    position: fixed;
+    bottom: 126px;
+    right: 22px;
+    width: 400px;
+    max-width: calc(100vw - 44px);
+    height: 530px;
+    max-height: calc(100vh - 150px);
+    background: var(--dora-navy-dark);
+    border: 1px solid var(--dora-border-accent);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    transform: scale(0.1) translateY(20px);
+    transform-origin: bottom right;
+    pointer-events: none;
+    z-index: 960;
+    overflow: hidden;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+  }
+
+  .chat-container.ativo {
+    pointer-events: auto;
+  }
+
+  .chat-container.modo-bloqueado {
+    border-color: rgba(225, 29, 72, 0.75);
+  }
+
+  .chat-header {
+    background: var(--dora-navy-panel);
+    padding: 13px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--dora-border-subtle);
+    flex-shrink: 0;
+    transition: background 0.3s ease;
+  }
+
+  .chat-container.modo-bloqueado .chat-header {
+    background: #281020;
+  }
+
+  .chat-header-info {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .chat-avatar-robot {
+    width: 36px;
+    height: 36px;
+    background: var(--dora-royal-blue);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .chat-avatar-robot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .chat-title-wrapper h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--dora-text-main);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .badge-tex {
+    font-size: 9px;
+    font-weight: 800;
+    background: var(--dora-tex-red);
+    color: #fff;
+    padding: 2px 5px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .status-line {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--dora-text-sub);
+    margin-top: 2px;
+  }
+
+  .online-dot {
+    width: 7px;
+    height: 7px;
+    background-color: var(--dora-online-green);
+    border-radius: 50%;
+    display: inline-block;
+    transition: background-color 0.3s;
+  }
+
+  .online-dot.bloqueado {
+    background-color: var(--dora-tex-red);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--dora-border-subtle);
+    color: var(--dora-text-sub);
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .icon-btn:hover:not(:disabled) {
+    color: var(--dora-text-main);
+    border-color: var(--dora-border-accent);
+    background: rgba(29, 78, 216, 0.25);
+  }
+
+  .icon-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* =========================================================
+     PAINEL DE BLOQUEIO ANTI-FLOOD / PANI
+     ========================================================= */
+  .flood-lock-banner {
+    display: none;
+    background: linear-gradient(180deg, rgba(45, 13, 28, 0.97) 0%, rgba(15, 18, 36, 0.98) 100%);
+    border-bottom: 1px solid rgba(225, 29, 72, 0.55);
+    padding: 14px 16px;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .flood-lock-banner.ativo {
+    display: flex;
+  }
+
+  .flood-lock-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #fda4af;
+    letter-spacing: 0.3px;
+  }
+
+  .flood-lock-desc {
+    font-size: 11.5px;
+    color: #e2e8f0;
+    line-height: 1.45;
+  }
+
+  .flood-timer-box {
+    background: rgba(225, 29, 72, 0.2);
+    border: 1px solid rgba(225, 29, 72, 0.65);
+    color: #ffffff;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 18px;
+    font-weight: 800;
+    padding: 5px 16px;
+    border-radius: 8px;
+    letter-spacing: 1.5px;
+  }
+
+  .flood-password-area {
+    display: none;
+    width: 100%;
+    margin-top: 4px;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .flood-password-area.ativo {
+    display: flex;
+  }
+
+  .flood-password-input {
+    background: #090d1c;
+    border: 1px solid rgba(225, 29, 72, 0.65);
+    color: #ffffff;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    width: 155px;
+    text-align: center;
+    letter-spacing: 2px;
+    outline: none;
+  }
+
+  .flood-password-btn {
+    background: var(--dora-tex-red);
+    color: #ffffff;
+    border: none;
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  .flood-password-btn:hover {
+    opacity: 0.9;
+  }
+
+  .flood-ticket-actions {
+    display: none;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4px;
+  }
+
+  .flood-ticket-actions.ativo {
+    display: flex;
+  }
+
+  /* =========================================================
+     CORPO DE MENSAGENS (LENIS)
+     ========================================================= */
+  .chat-messages-wrapper {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .chat-messages-wrapper::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .chat-messages-wrapper::-webkit-scrollbar-thumb {
+    background: rgba(59, 130, 246, 0.35);
+    border-radius: 10px;
+  }
+
+  .chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .chat-date-separator {
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--dora-text-sub);
+    margin: 4px auto 8px auto;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--dora-border-subtle);
+    padding: 3px 12px;
+    border-radius: 99px;
+    width: fit-content;
+    text-transform: capitalize;
+  }
+
+  .message {
+    display: flex;
+    flex-direction: column;
+    max-width: 88%;
+    position: relative;
+  }
+
+  .message.robot { align-self: flex-start; }
+  .message.user { align-self: flex-end; align-items: flex-end; }
+
+  .msg-content-wrapper {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .message.user .msg-content-wrapper {
+    flex-direction: row-reverse;
+  }
+
+  .msg-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    overflow: hidden;
+  }
+
+  .msg-avatar.robot-av {
+    background: var(--dora-royal-blue);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .msg-avatar.robot-av img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .msg-avatar.user-av {
+    background: #1e293b;
+    border: 1px solid var(--dora-border-subtle);
+    color: var(--dora-text-main);
+  }
+
+  .msg-bubble {
+    padding: 10px 13px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    word-break: break-word;
+    white-space: pre-line;
+    border: 1px solid var(--dora-border-subtle);
+  }
+
+  .message.robot .msg-bubble {
+    background: var(--dora-msg-bot);
+    color: var(--dora-text-main);
+    border-bottom-left-radius: 3px;
+  }
+
+  .message.user .msg-bubble {
+    background: var(--dora-msg-user);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.15);
+    border-bottom-right-radius: 3px;
+  }
+
+  .msg-timestamp {
+    font-size: 9.5px;
+    color: var(--dora-text-sub);
+    margin-top: 4px;
+    padding: 0 34px;
+  }
+
+  .message.user .msg-timestamp { text-align: right; }
+
+  .inline-options {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+
+  .inline-btn {
+    background: rgba(29, 78, 216, 0.28);
+    border: 1px solid var(--dora-border-accent);
+    color: var(--dora-text-main);
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .inline-btn:hover:not(:disabled) {
+    background: var(--dora-royal-blue);
+    border-color: #60a5fa;
+  }
+
+  .inline-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .inline-btn.btn-danger {
+    background: rgba(225, 29, 72, 0.2);
+    border-color: rgba(225, 29, 72, 0.5);
+  }
+
+  .inline-btn.btn-danger:hover:not(:disabled) { background: var(--dora-tex-red); }
+
+  .inline-btn.btn-teams {
+    background: rgba(99, 102, 241, 0.25);
+    border-color: rgba(129, 140, 248, 0.55);
+  }
+
+  .inline-btn.btn-teams:hover:not(:disabled) { background: #4f46e5; }
+
+  .suggestions-container {
+    padding: 8px 14px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    background: rgba(17, 28, 58, 0.75);
+    border-top: 1px solid var(--dora-border-subtle);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .suggestions-container::-webkit-scrollbar { height: 3px; }
+  .suggestions-container::-webkit-scrollbar-thumb {
+    background: rgba(59, 130, 246, 0.4);
+    border-radius: 10px;
+  }
+
+  .suggestion-chip {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--dora-border-subtle);
+    color: var(--dora-text-main);
+    padding: 5px 11px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .suggestion-chip:hover:not(:disabled) {
+    background: var(--dora-royal-blue);
+    border-color: #60a5fa;
+  }
+
+  .suggestion-chip:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* Chip escurecido quando a etapa já foi escolhida/concluída na sessão */
+  .suggestion-chip.chip-usada {
+    background: rgba(5, 8, 17, 0.72);
+    border-color: rgba(255, 255, 255, 0.05);
+    color: #475569;
+    opacity: 0.48;
+  }
+  .suggestion-chip.chip-usada:hover:not(:disabled) {
+    background: rgba(30, 41, 59, 0.65);
+    border-color: rgba(148, 163, 184, 0.25);
+    color: #94a3b8;
+  }
+
+  .chat-footer {
+    padding: 10px 14px;
+    background: var(--dora-navy-panel);
+    border-top: 1px solid var(--dora-border-subtle);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .chat-input {
+    flex: 1;
+    background: var(--dora-navy-dark);
+    border: 1px solid var(--dora-border-subtle);
+    padding: 9px 14px;
+    border-radius: 10px;
+    color: var(--dora-text-main);
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .chat-input:focus { border-color: #3b82f6; }
+  .chat-input:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .chat-send-btn {
+    background: var(--dora-royal-blue);
+    color: white;
+    border: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+
+  .chat-send-btn:hover:not(:disabled) { background: var(--dora-royal-hover); }
+  .chat-send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* =========================================================================
+     AJUSTES DE CONVIVÊNCIA E RESPONSIVIDADE
+     ========================================================================= */
+  @media (max-height: 720px) {
+    .chat-container { height: 440px; max-height: calc(100vh - 170px); bottom: 120px; }
+  }
+  @media (max-width: 640px) {
+    .chat-container {
+      right: 10px; left: 10px; width: auto;
+      max-width: none; bottom: 108px;
+      height: calc(100vh - 140px); max-height: none;
+    }
+    .robot-wrapper { right: 10px; bottom: 10px; }
+    #robot-svg { width: 84px; height: 74px; }
+    .hint-click { right: 12px; bottom: 92px; font-size: 10.5px; }
+  }
+  #doraLayer.chat-aberto .robot-wrapper {
+    transform: scale(0.82);
+    transform-origin: bottom right;
+  }
+  </style>
 </head>
-<body>
+<body class="app-unificada">
+
+<!-- =======================================================================
+     CAMADA 1 - SITE WMS
+     ======================================================================= -->
+<div id="wmsApp">
 <header>
   <h1 style="display: flex; align-items: center; gap: 12px; font-size: 1.2rem; font-weight: 700; color: var(--title-color); margin: 0; flex: 1; white-space: nowrap;">
     <img src="./logo1.png" alt="Total Express" class="logo-total">
-    Dev - Gestão de Pallets e armazém.
+    Gestão de pallets e armazém.
   </h1>
   <button class="hbtn" id="btnThemeToggle" onclick="alternarTema()" title="Alternar Modo Claro/Escuro">☀️ Modo Claro</button>
   <button class="hbtn" onclick="abrirPainel('erros')">🚨 Erros<span class="badge" id="badgeErros" style="background:#ef4444;color:#fff;border-radius:999px;font-size:.68rem;padding:1px 7px;font-weight:700;">0</span></button>
@@ -603,8 +1235,170 @@ tr:hover td { background: var(--table-hover); }
   </div>
 </div>
 <div id="toast-container"></div>
+</div><!-- /#wmsApp -->
+
+<!-- =======================================================================
+     CAMADA 2 - DORA (CHAT + ROBÔ FLUTUANTE POR CIMA)
+     ======================================================================= -->
+<div id="doraLayer">
+  <div id="hintClick" class="hint-click">Dúvidas no processo de armazém? fale comigo 👇</div>
+
+  <!-- Janela de Chat DORA -->
+  <div id="chatContainer" class="chat-container">
+    <div class="chat-header">
+      <div class="chat-header-info">
+        <div class="chat-avatar-robot">
+          <img src="https://i.ibb.co/1WhGX5D/foto-robo.png" alt="DORA">
+        </div>
+        <div class="chat-title-wrapper">
+          <h3>DORA <span class="badge-tex">TEX</span></h3>
+          <div class="status-line">
+            <span class="online-dot" id="onlineDot"></span>
+            <span id="statusTexto">Online • Fulfillment JDU</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btnSom" onclick="registrarCliqueSom()" title="Ativar/Desativar Som">🔊</button>
+        <button class="icon-btn" id="btnReset" onclick="registrarCliqueReset()" title="Reiniciar Conversa">🔄</button>
+        <button class="icon-btn" id="btnFechar" onclick="alternarChat()" title="Fechar">✕</button>
+      </div>
+    </div>
+
+    <!-- Banner de Bloqueio Anti-Flood / Pani -->
+    <div id="floodLockBanner" class="flood-lock-banner">
+      <div class="flood-lock-title" id="floodLockTitle">⚠️ Calma lá! Muitas ações seguidas</div>
+      <div class="flood-lock-desc" id="floodLockDesc">Podemos ir mais devagar? Você está floodando o chat. Aguarde o tempo abaixo para continuar.</div>
+      <div class="flood-timer-box" id="floodTimerDisplay">00:00:20</div>
+
+      <div class="flood-ticket-actions" id="floodTicketActions">
+        <button class="inline-btn btn-teams" onclick="window.open('msteams://l/chat/0/0?users=jhonatan.caetano@totalexpress.com.br', '_blank')">💬 Chamar no Teams</button>
+        <button class="inline-btn" onclick="window.open('ms-outlook://compose?to=jhonatan.caetano@totalexpress.com.br&subject=Ticket%20Dificuldade%20-%20Processo%20Devolu%C3%A7%C3%A3o', '_blank')">📧 Enviar E-mail</button>
+        <button class="inline-btn" onclick="copiarTexto('jhonatan.caetano@totalexpress.com.br', this)">📋 Copiar E-mail</button>
+      </div>
+
+      <div class="flood-password-area" id="floodPasswordArea">
+        <input type="password" id="floodPasswordInput" class="flood-password-input" placeholder="Senha padrão" maxlength="12" onkeypress="if(event.key==='Enter') verificarSenhaDesbloqueio()">
+        <button class="flood-password-btn" onclick="verificarSenhaDesbloqueio()">🔓 Desbloquear</button>
+      </div>
+    </div>
+    
+    <div id="chatMessagesWrapper" class="chat-messages-wrapper">
+      <div id="chatMessages" class="chat-messages"></div>
+    </div>
+
+    <!-- Sugestões Rápidas -->
+    <div class="suggestions-container" id="suggestionsContainer">
+      <button class="suggestion-chip" id="chip-etapa-1" onclick="acionarSugestao(() => solicitarEtapa(1), 'sug_etapa_1', 1)">1️⃣ E-mail & Planilhas</button>
+      <button class="suggestion-chip" id="chip-etapa-2" onclick="acionarSugestao(() => solicitarEtapa(2), 'sug_etapa_2', 2)">2️⃣ ICS Integrated</button>
+      <button class="suggestion-chip" id="chip-etapa-3" onclick="acionarSugestao(() => solicitarEtapa(3), 'sug_etapa_3', 3)">3️⃣ Senior WMS</button>
+      <button class="suggestion-chip" id="chip-layout" onclick="acionarSugestao(() => clicarEditarLayout(), 'sug_layout')">⚙️ Editar Layout Senior</button>
+      <button class="suggestion-chip" id="chip-etapa-4" onclick="acionarSugestao(() => solicitarEtapa(4), 'sug_etapa_4', 4)">4️⃣ Alocação & Erros</button>
+      <button class="suggestion-chip" id="chip-etapa-5" onclick="acionarSugestao(() => solicitarEtapa(5), 'sug_etapa_5', 5)">5️⃣ Inventário & Final</button>
+      <button class="suggestion-chip" id="chip-contato" onclick="acionarSugestao(() => clicarContato(), 'sug_contato')">👤 Contato</button>
+    </div>
+
+    <div class="chat-footer">
+      <input type="text" id="chatInput" class="chat-input" placeholder="Pergunte sobre o processo de devolução..." onkeypress="verificarEnter(event)" oninput="resetInatividade()">
+      <button class="chat-send-btn" id="chatSendBtn" onclick="enviarMensagem()" title="Enviar">➤</button>
+    </div>
+  </div>
+
+  <!-- ROBÔ SVG ARTICULADO -->
+  <div class="robot-wrapper" id="robotWrapper" onclick="alternarChat()" title="Abrir DORA (Ctrl + /)">
+    <svg id="robot-svg" viewBox="0 0 200 175" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <clipPath id="clipEyeLeft">
+          <rect x="65" y="74" width="26" height="26" rx="13"/>
+        </clipPath>
+        <clipPath id="clipEyeRight">
+          <rect x="109" y="74" width="26" height="26" rx="13"/>
+        </clipPath>
+        <linearGradient id="visorGrad" x1="60" y1="60" x2="140" y2="128" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#091122"/>
+          <stop offset="100%" stop-color="#050811"/>
+        </linearGradient>
+      </defs>
+
+      <rect x="82" y="138" width="36" height="10" rx="5" fill="#1e293b"/>
+      <ellipse cx="100" cy="158" rx="34" ry="5" fill="rgba(59, 130, 246, 0.18)" id="robotShadow"/>
+
+      <g id="sleepZzzGroup" opacity="0">
+        <text id="zzz1" x="148" y="54" fill="#fda4af" font-size="13" font-weight="800">z</text>
+        <text id="zzz2" x="158" y="40" fill="#fb7185" font-size="16" font-weight="800">Z</text>
+        <text id="zzz3" x="170" y="25" fill="#e11d48" font-size="19" font-weight="800">Z</text>
+      </g>
+
+      <g id="robotHead">
+        <g id="robotAntenna">
+          <line x1="100" y1="48" x2="100" y2="22" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+          <circle id="antennaGlow" cx="100" cy="18" r="11" fill="rgba(225, 29, 72, 0.25)"/>
+          <circle id="antennaLight" cx="100" cy="18" r="6.5" fill="#e11d48"/>
+        </g>
+
+        <rect x="40" y="78" width="9" height="32" rx="4.5" fill="#e11d48"/>
+        <rect x="151" y="78" width="9" height="32" rx="4.5" fill="#e11d48"/>
+
+        <rect id="robotHelmet" x="48" y="48" width="104" height="90" rx="22" fill="#111c3a" stroke="#2563eb" stroke-width="3.5"/>
+        <path id="robotHelmetTrim" d="M78 48 H122" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>
+
+        <rect id="robotVisor" x="58" y="60" width="84" height="68" rx="14" fill="url(#visorGrad)" stroke="rgba(59, 130, 246, 0.25)" stroke-width="1.5"/>
+
+        <g id="blushGroup" opacity="0">
+          <ellipse cx="69" cy="103" rx="8" ry="4.5" fill="#e11d48" opacity="0.75"/>
+          <ellipse cx="131" cy="103" rx="8" ry="4.5" fill="#e11d48" opacity="0.75"/>
+        </g>
+
+        <g clip-path="url(#clipEyeLeft)">
+          <rect id="eyeBgLeft" x="65" y="74" width="26" height="26" rx="13" fill="#1e3a8a"/>
+          <g id="pupilLeft">
+            <circle cx="78" cy="87" r="10.5" fill="#38bdf8"/>
+            <circle cx="74.5" cy="83.5" r="3.2" fill="#ffffff"/>
+            <circle cx="81.5" cy="90.5" r="1.4" fill="rgba(255,255,255,0.7)"/>
+          </g>
+          <g id="eyePaniLeft" opacity="0">
+            <line x1="71" y1="80" x2="85" y2="94" stroke="#fb7185" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="85" y1="80" x2="71" y2="94" stroke="#fb7185" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+          <rect id="eyelidLeftTop" x="63" y="46" width="30" height="28" fill="#111c3a"/>
+          <rect id="eyelidLeftBot" x="63" y="100" width="30" height="14" fill="#111c3a"/>
+        </g>
+
+        <g clip-path="url(#clipEyeRight)">
+          <rect id="eyeBgRight" x="109" y="74" width="26" height="26" rx="13" fill="#1e3a8a"/>
+          <g id="pupilRight">
+            <circle cx="122" cy="87" r="10.5" fill="#38bdf8"/>
+            <circle cx="118.5" cy="83.5" r="3.2" fill="#ffffff"/>
+            <circle cx="125.5" cy="90.5" r="1.4" fill="rgba(255,255,255,0.7)"/>
+          </g>
+          <g id="eyePaniRight" opacity="0">
+            <line x1="115" y1="80" x2="129" y2="94" stroke="#fb7185" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="129" y1="80" x2="115" y2="94" stroke="#fb7185" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+          <rect id="eyelidRightTop" x="107" y="46" width="30" height="28" fill="#111c3a"/>
+          <rect id="eyelidRightBot" x="107" y="100" width="30" height="14" fill="#111c3a"/>
+        </g>
+
+        <g id="mouthGroup">
+          <path id="mouthIdle" d="M 88 113 Q 100 119 112 113" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+          <path id="mouthPani" d="M 87 115 Q 93.5 110 100 115 T 113 115" stroke="#fb7185" stroke-width="3.2" stroke-linecap="round" fill="none" opacity="0"/>
+          <g id="mouthSpeakBars" opacity="0">
+            <rect id="bar1" x="85" y="111" width="3.5" height="4" rx="1.75" fill="#38bdf8"/>
+            <rect id="bar2" x="91.5" y="110" width="3.5" height="6" rx="1.75" fill="#60a5fa"/>
+            <rect id="bar3" x="98.2" y="109" width="3.6" height="8" rx="1.8" fill="#ffffff"/>
+            <rect id="bar4" x="105" y="110" width="3.5" height="6" rx="1.75" fill="#60a5fa"/>
+            <rect id="bar5" x="111.5" y="111" width="3.5" height="4" rx="1.75" fill="#38bdf8"/>
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+</div><!-- /#doraLayer -->
 
 <script>
+/* =======================================================================
+   SCRIPT 1 - SISTEMA WMS
+   ======================================================================= */
 const THEME_KEY = 'wms_theme_pref';
 
 function aplicarTema(tema) {
@@ -725,21 +1519,18 @@ function normLote(t) {
   return limpo;
 }
 
-// Classificação por bloco e número de nível/andar
 function categoriaAltura(h, bloco = 'PP'){
   let n = parseInt(h, 10);
   if(isNaN(n)) return '—';
   const bl = String(bloco || 'PP').toUpperCase().trim();
   
   if (bl === 'DP') {
-    // DP: 00..02 Baixo | 03..05 Médio | 06 Alto
     if (n >= 0 && n <= 2) return 'BAIXO';
     if (n >= 3 && n <= 5) return 'MÉDIO';
     if (n >= 6) return 'ALTO';
     return '—';
   }
 
-  // Bloco PP e demais
   if(n >= 1 && n <= 3) return 'BAIXO';
   if(n >= 4 && n <= 6) return 'MÉDIO';
   if(n >= 7) return 'ALTO';
@@ -1408,7 +2199,6 @@ function importarArmazem(input){
       let altura = norm(val(linha, ['ANDAR','NIVEL','NÍVEL']));
       if(!altura) altura = endereco.substring(7,9);
       
-      // Categorização exata respeitando a regra do bloco DP vs PP
       const cat = categoriaAltura(altura, bloco);
       
       STORE.armazem.push({endereco, bloco, rua, lado, montante, altura, categoria: cat, status: 0});
@@ -1502,10 +2292,8 @@ function executarAlocacao(){
     if(registros.length === 0) return;
     const cat = registros[0].categoria;
     
-    // Aloca estritamente na categoria de altura certa (BAIXO / MÉDIO / ALTO)
     let pos = posicoes.find(p => !usadas.has(p.endereco) && p.categoria === cat);
     
-    // Se não for ALTO e não achar exato, só aceita posições que não sejam indefinidas
     if(!pos && cat !== 'ALTO') {
       pos = posicoes.find(p => !usadas.has(p.endereco) && (cat === '—' || p.categoria === cat));
     }
@@ -1878,6 +2666,1449 @@ document.addEventListener('DOMContentLoaded', () => {
     abrirModalInicio();
   }
 });
+</script>
+
+<script>
+/* =======================================================================
+   SCRIPT 2 - DORA (ASSISTENTE DE DEVOLUÇÃO & ARMAZÉM)
+   ======================================================================= */
+const lenisChat = new Lenis({
+  wrapper: document.getElementById('chatMessagesWrapper'),
+  content: document.getElementById('chatMessages'),
+  lerp: 0.12,
+  smoothWheel: true
+});
+
+gsap.ticker.add((time) => {
+  lenisChat.raf(time * 1000);
+});
+gsap.ticker.lagSmoothing(0);
+
+const floatTween = gsap.to("#robotHead", {
+  y: -6,
+  duration: 2.1,
+  repeat: -1,
+  yoyo: true,
+  ease: "sine.inOut"
+});
+
+gsap.to("#robotShadow", {
+  scaleX: 0.85,
+  opacity: 0.1,
+  transformOrigin: "center",
+  duration: 2.1,
+  repeat: -1,
+  yoyo: true,
+  ease: "sine.inOut"
+});
+
+gsap.to("#antennaGlow", {
+  scale: 1.45,
+  opacity: 0.05,
+  transformOrigin: "center",
+  duration: 1.4,
+  repeat: -1,
+  yoyo: true,
+  ease: "sine.inOut"
+});
+
+gsap.to("#hintClick", {
+  y: -4,
+  duration: 1.5,
+  repeat: -1,
+  yoyo: true,
+  ease: "sine.inOut"
+});
+
+const zzzTimeline = gsap.timeline({ repeat: -1, paused: true });
+zzzTimeline
+  .fromTo("#zzz1", { opacity: 0, y: 4 }, { opacity: 1, y: -6, duration: 0.7, ease: "power1.out" }, 0)
+  .fromTo("#zzz2", { opacity: 0, y: 4 }, { opacity: 1, y: -8, duration: 0.7, ease: "power1.out" }, 0.35)
+  .fromTo("#zzz3", { opacity: 0, y: 4 }, { opacity: 1, y: -10, duration: 0.7, ease: "power1.out" }, 0.7)
+  .to(["#zzz1", "#zzz2", "#zzz3"], { opacity: 0, duration: 0.5 }, 1.3);
+
+const pupilLeftX = gsap.quickTo("#pupilLeft", "x", { duration: 0.35, ease: "power2.out" });
+const pupilLeftY = gsap.quickTo("#pupilLeft", "y", { duration: 0.35, ease: "power2.out" });
+const pupilRightX = gsap.quickTo("#pupilRight", "x", { duration: 0.35, ease: "power2.out" });
+const pupilRightY = gsap.quickTo("#pupilRight", "y", { duration: 0.35, ease: "power2.out" });
+const headRot = gsap.quickTo("#robotHead", "rotation", { duration: 0.6, ease: "power2.out" });
+const antennaRot = gsap.quickTo("#robotAntenna", "rotation", { duration: 0.8, ease: "elastic.out(1, 0.5)" });
+
+gsap.set("#robotHead", { transformOrigin: "100px 135px" });
+gsap.set("#robotAntenna", { transformOrigin: "100px 48px" });
+
+let estadoVisualRobo = 'normal';
+
+window.addEventListener("mousemove", (e) => {
+  if (estadoVisualRobo !== 'normal') return;
+  const robotRect = document.getElementById("robotWrapper").getBoundingClientRect();
+  const robotCenterX = robotRect.left + robotRect.width / 2;
+  const robotCenterY = robotRect.top + robotRect.height / 2;
+
+  const dx = e.clientX - robotCenterX;
+  const dy = e.clientY - robotCenterY;
+  const dist = Math.hypot(dx, dy) || 1;
+
+  const maxMove = 4.2;
+  const factor = Math.min(dist / 280, 1);
+  const moveX = (dx / dist) * maxMove * factor;
+  const moveY = (dy / dist) * maxMove * factor;
+
+  pupilLeftX(moveX);
+  pupilLeftY(moveY);
+  pupilRightX(moveX);
+  pupilRightY(moveY);
+
+  const tilt = gsap.utils.clamp(-5, 5, dx * 0.008);
+  headRot(tilt);
+  antennaRot(-tilt * 1.4);
+});
+
+const robotWrapper = document.getElementById("robotWrapper");
+robotWrapper.addEventListener("mouseenter", () => {
+  gsap.to(robotWrapper, { scale: 1.06, duration: 0.3, ease: "back.out(1.7)" });
+  if (estadoVisualRobo === 'normal') piscarOlhos(false);
+});
+robotWrapper.addEventListener("mouseleave", () => {
+  gsap.to(robotWrapper, { scale: 1, duration: 0.3, ease: "power2.out" });
+});
+
+function piscarOlhos(permitirDupla = true) {
+  if (estadoVisualRobo !== 'normal') return;
+  const tl = gsap.timeline();
+  tl.to(["#eyelidLeftTop", "#eyelidRightTop"], { y: 21, duration: 0.075, ease: "power2.in" }, 0)
+    .to(["#eyelidLeftBot", "#eyelidRightBot"], { y: -7, duration: 0.075, ease: "power2.in" }, 0)
+    .to(["#eyelidLeftTop", "#eyelidRightTop"], { y: 0, duration: 0.11, ease: "power2.out" }, 0.09)
+    .to(["#eyelidLeftBot", "#eyelidRightBot"], { y: 0, duration: 0.11, ease: "power2.out" }, 0.09);
+
+  if (permitirDupla && Math.random() < 0.25) {
+    tl.to(["#eyelidLeftTop", "#eyelidRightTop"], { y: 21, duration: 0.065, ease: "power2.in" }, 0.28)
+      .to(["#eyelidLeftBot", "#eyelidRightBot"], { y: -7, duration: 0.065, ease: "power2.in" }, 0.28)
+      .to(["#eyelidLeftTop", "#eyelidRightTop"], { y: 0, duration: 0.1, ease: "power2.out" }, 0.36)
+      .to(["#eyelidLeftBot", "#eyelidRightBot"], { y: 0, duration: 0.1, ease: "power2.out" }, 0.36);
+  }
+}
+
+function agendarProximaPiscada() {
+  const intervalo = 2600 + Math.random() * 3400;
+  setTimeout(() => {
+    piscarOlhos(true);
+    agendarProximaPiscada();
+  }, intervalo);
+}
+agendarProximaPiscada();
+
+function aplicarEstadoVisualRobo(modo) {
+  estadoVisualRobo = modo;
+  gsap.killTweensOf("#robotHead", "rotation");
+
+  if (modo === 'normal') {
+    zzzTimeline.pause(0);
+    gsap.to("#sleepZzzGroup", { opacity: 0, duration: 0.2 });
+    gsap.to("#blushGroup", { opacity: 0, duration: 0.25 });
+    gsap.to("#robotHelmet", { attr: { fill: "#111c3a", stroke: "#2563eb" }, duration: 0.3 });
+    gsap.to("#robotHelmetTrim", { attr: { stroke: "#60a5fa" }, duration: 0.3 });
+    gsap.to(["#eyelidLeftTop", "#eyelidRightTop"], { attr: { fill: "#111c3a" }, y: 0, duration: 0.2 });
+    gsap.to(["#eyelidLeftBot", "#eyelidRightBot"], { attr: { fill: "#111c3a" }, y: 0, duration: 0.2 });
+    gsap.to(["#pupilLeft", "#pupilRight"], { opacity: 1, duration: 0.2 });
+    gsap.to(["#eyePaniLeft", "#eyePaniRight"], { opacity: 0, duration: 0.2 });
+    gsap.to("#mouthPani", { opacity: 0, duration: 0.2 });
+    gsap.to("#mouthIdle", { opacity: 1, duration: 0.2 });
+    gsap.to("#robotHead", { rotation: 0, duration: 0.3 });
+    floatTween.resume();
+
+  } else if (modo === 'dormindo') {
+    gsap.to("#robotHelmet", { attr: { fill: "#331222", stroke: "#e11d48" }, duration: 0.35 });
+    gsap.to("#robotHelmetTrim", { attr: { stroke: "#fda4af" }, duration: 0.35 });
+    gsap.to("#blushGroup", { opacity: 1, duration: 0.35 });
+    gsap.to(["#pupilLeft", "#pupilRight"], { opacity: 1, duration: 0.2 });
+    gsap.to(["#eyePaniLeft", "#eyePaniRight"], { opacity: 0, duration: 0.2 });
+    gsap.to(["#eyelidLeftTop", "#eyelidRightTop"], { attr: { fill: "#331222" }, y: 21, duration: 0.25 });
+    gsap.to(["#eyelidLeftBot", "#eyelidRightBot"], { attr: { fill: "#331222" }, y: -7, duration: 0.25 });
+    gsap.to("#mouthSpeakBars", { opacity: 0, duration: 0.15 });
+    gsap.to("#mouthPani", { opacity: 0, duration: 0.15 });
+    gsap.to("#mouthIdle", { opacity: 1, duration: 0.2 });
+    gsap.to("#robotHead", { rotation: -7, duration: 0.5, ease: "power2.out" });
+    gsap.to("#sleepZzzGroup", { opacity: 1, duration: 0.3 });
+    zzzTimeline.play();
+
+  } else if (modo === 'pani') {
+    zzzTimeline.pause(0);
+    gsap.to("#sleepZzzGroup", { opacity: 0, duration: 0.2 });
+    gsap.to("#robotHelmet", { attr: { fill: "#4c0519", stroke: "#f43f5e" }, duration: 0.3 });
+    gsap.to("#robotHelmetTrim", { attr: { stroke: "#fda4af" }, duration: 0.3 });
+    gsap.to("#blushGroup", { opacity: 1, duration: 0.3 });
+    gsap.to(["#eyelidLeftTop", "#eyelidRightTop"], { y: 0, duration: 0.15 });
+    gsap.to(["#eyelidLeftBot", "#eyelidRightBot"], { y: 0, duration: 0.15 });
+    gsap.to(["#pupilLeft", "#pupilRight"], { opacity: 0, duration: 0.15 });
+    gsap.to(["#eyePaniLeft", "#eyePaniRight"], { opacity: 1, duration: 0.2 });
+    gsap.to("#mouthSpeakBars", { opacity: 0, duration: 0.15 });
+    gsap.to("#mouthIdle", { opacity: 0, duration: 0.15 });
+    gsap.to("#mouthPani", { opacity: 1, duration: 0.2 });
+    gsap.fromTo("#robotHead", { rotation: -6 }, { rotation: 6, duration: 0.12, repeat: 7, yoyo: true, ease: "sine.inOut", onComplete: () => {
+      gsap.to("#robotHead", { rotation: -8, duration: 0.3 });
+    }});
+  }
+}
+
+let mouthResetTimer = null;
+
+function articularBocaPorCaractere(char) {
+  if (estadoVisualRobo !== 'normal') return;
+  clearTimeout(mouthResetTimer);
+
+  const c = char.toLowerCase();
+  if (/[\s.,!?;:\-\n]/.test(c)) {
+    gsap.to(["#bar1", "#bar2", "#bar3", "#bar4", "#bar5"], {
+      scaleY: 0.35,
+      transformOrigin: "center",
+      duration: 0.07,
+      overwrite: true
+    });
+    return;
+  }
+
+  gsap.to("#mouthIdle", { opacity: 0, duration: 0.06, overwrite: true });
+  gsap.to("#mouthSpeakBars", { opacity: 1, duration: 0.06, overwrite: true });
+
+  const isVogalAberta = /[aáàãâeéêoóôõ]/.test(c);
+  const isVogalFechada = /[iíuú]/.test(c);
+
+  const hCenter = isVogalAberta ? 1.85 : (isVogalFechada ? 1.25 : 0.9);
+  const hMid = isVogalAberta ? 1.55 : (isVogalFechada ? 1.1 : 0.75);
+  const hEdge = isVogalAberta ? 1.15 : 0.65;
+
+  gsap.to("#bar3", { scaleY: hCenter, transformOrigin: "center", duration: 0.065, overwrite: true });
+  gsap.to(["#bar2", "#bar4"], { scaleY: hMid, transformOrigin: "center", duration: 0.065, overwrite: true });
+  gsap.to(["#bar1", "#bar5"], { scaleY: hEdge, transformOrigin: "center", duration: 0.065, overwrite: true });
+
+  if (isVogalAberta) {
+    playDoraBeep(560 + Math.random() * 140, 0.035);
+  } else if (isVogalFechada) {
+    playDoraBeep(460 + Math.random() * 100, 0.03);
+  }
+}
+
+function finalizarFalaBoca() {
+  clearTimeout(mouthResetTimer);
+  mouthResetTimer = setTimeout(() => {
+    if (estadoVisualRobo !== 'normal') return;
+    gsap.to("#mouthSpeakBars", { opacity: 0, duration: 0.15 });
+    gsap.to("#mouthIdle", { opacity: 1, duration: 0.2 });
+    gsap.to(["#bar1", "#bar2", "#bar3", "#bar4", "#bar5"], { scaleY: 1, duration: 0.15 });
+  }, 120);
+}
+
+/* ============================================================================
+   ÁUDIO SINTETIZADO DA DORA (ISOLADO DO WMS)
+   ============================================================================ */
+let doraAudioCtx = null;
+let somAtivo = localStorage.getItem('tex_chat_som') !== 'false';
+document.getElementById('btnSom').textContent = somAtivo ? '🔊' : '🔇';
+
+function alternarSom() {
+  somAtivo = !somAtivo;
+  localStorage.setItem('tex_chat_som', somAtivo);
+  document.getElementById('btnSom').textContent = somAtivo ? '🔊' : '🔇';
+  if (somAtivo) playDoraBeep(660, 0.08);
+}
+
+function playDoraBeep(freq = 480, duration = 0.04) {
+  if (!somAtivo) return;
+  try {
+    if (!doraAudioCtx) doraAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (doraAudioCtx.state === 'suspended') doraAudioCtx.resume();
+    const osc = doraAudioCtx.createOscillator();
+    const gain = doraAudioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.025, doraAudioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, doraAudioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(doraAudioCtx.destination);
+    osc.start();
+    osc.stop(doraAudioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+/* ============================================================================
+   SISTEMA ANTI-FLOOD PROGRESSIVO (5x GERAL | 3x SUGESTÃO | RESET CRONÔMETRO)
+   ============================================================================ */
+const SENHA_DESBLOQUEIO_PANI = "460887";
+const NIVEIS_BLOQUEIO_SEGUNDOS = [20, 60, 180, 600]; // 20s, 1m, 3m, 10m
+const LIMITE_FLOOD_GERAL = 5;
+const LIMITE_FLOOD_SUGESTAO = 3;
+
+let nivelPunicaoAtual = parseInt(localStorage.getItem('dora_flood_nivel') || '0', 10);
+let bloqueioAtivo = false;
+let bloqueadoPorSenha = localStorage.getItem('dora_flood_pani') === 'true';
+let categoriaBloqueioAtual = '';
+let segundosBloqueioAtual = 0;
+let intervaloContagemBloqueio = null;
+let estaDigitandoResposta = false;
+
+let historicoCliquesReset = [];
+let historicoCliquesSom = [];
+let historicoToggleChat = [];
+let historicoCliquesSugestao = [];
+let ultimaSugestaoId = null;
+let repeticoesMesmaSugestao = 0;
+let contagemMensagensAleatoriasSeguidas = 0;
+
+function limparJanelaTempo(arr, janelaMs) {
+  const agora = Date.now();
+  return arr.filter(t => agora - t <= janelaMs);
+}
+
+function formatarTempoHMS(segundosTotais) {
+  const h = Math.floor(segundosTotais / 3600);
+  const m = Math.floor((segundosTotais % 3600) / 60);
+  const s = segundosTotais % 60;
+  return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+}
+
+function definirInteratividadeChat(habilitado) {
+  chatInput.disabled = !habilitado || chatEncerrado;
+  document.getElementById('chatSendBtn').disabled = !habilitado || chatEncerrado;
+  document.getElementById('btnReset').disabled = !habilitado;
+  document.getElementById('btnSom').disabled = !habilitado;
+
+  document.querySelectorAll('.suggestion-chip, .inline-btn').forEach(btn => {
+    if (!btn.closest('#floodLockBanner')) {
+      btn.disabled = !habilitado;
+    }
+  });
+}
+
+function iniciarContagemCronometro(segundos, motivoTexto, ehBloqueio10Min) {
+  clearInterval(intervaloContagemBloqueio);
+
+  const banner = document.getElementById('floodLockBanner');
+  const titleEl = document.getElementById('floodLockTitle');
+  const descEl = document.getElementById('floodLockDesc');
+  const timerEl = document.getElementById('floodTimerDisplay');
+  const ticketEl = document.getElementById('floodTicketActions');
+  const passEl = document.getElementById('floodPasswordArea');
+
+  banner.classList.add('ativo');
+  passEl.classList.remove('ativo');
+
+  if (ehBloqueio10Min) {
+    titleEl.textContent = "🛑 Bloqueio Máximo Atingido (10 minutos)";
+    descEl.innerHTML = `Você insistiu no flood (${motivoTexto}).<br>Se estiver com alguma dúvida ou dificuldade na operação, <b>abra um ticket</b> relatando o problema e fale com o responsável:`;
+    ticketEl.classList.add('ativo');
+  } else {
+    titleEl.textContent = "😴 Podemos ir mais devagar? Você está floodando!";
+    descEl.innerHTML = `Detectamos excesso de ações (${motivoTexto}). Aguarde o cronômetro zerar para voltar a conversar:`;
+    ticketEl.classList.remove('ativo');
+  }
+
+  let restante = segundos;
+  timerEl.style.display = 'inline-block';
+  timerEl.textContent = formatarTempoHMS(restante);
+  playDoraBeep(240, 0.14);
+
+  intervaloContagemBloqueio = setInterval(() => {
+    restante--;
+    if (restante > 0) {
+      timerEl.textContent = formatarTempoHMS(restante);
+    } else {
+      clearInterval(intervaloContagemBloqueio);
+      encerrarBloqueioTemporario();
+    }
+  }, 1000);
+}
+
+function acionarBloqueioFlood(motivoTexto, categoria = 'geral', zerarCronometroMesmaCategoria = false) {
+  if (bloqueadoPorSenha) return;
+
+  if (bloqueioAtivo) {
+    if (zerarCronometroMesmaCategoria && categoriaBloqueioAtual === categoria && segundosBloqueioAtual > 0) {
+      iniciarContagemCronometro(segundosBloqueioAtual, motivoTexto, segundosBloqueioAtual === 600);
+    }
+    return;
+  }
+
+  clearTimeout(timerInatividadePergunta);
+  clearTimeout(timerInatividadeFechar10s);
+  clearInterval(intervaloContagemBloqueio);
+
+  if (nivelPunicaoAtual >= NIVEIS_BLOQUEIO_SEGUNDOS.length) {
+    ativarModoPaniSenha();
+    return;
+  }
+
+  const segundosBloqueio = NIVEIS_BLOQUEIO_SEGUNDOS[nivelPunicaoAtual];
+  const ehBloqueio10Min = (segundosBloqueio === 600);
+  nivelPunicaoAtual++;
+  localStorage.setItem('dora_flood_nivel', String(nivelPunicaoAtual));
+
+  bloqueioAtivo = true;
+  categoriaBloqueioAtual = categoria;
+  segundosBloqueioAtual = segundosBloqueio;
+
+  definirInteratividadeChat(false);
+  aplicarEstadoVisualRobo('dormindo');
+
+  chatContainer.classList.add('modo-bloqueado');
+  document.getElementById('onlineDot').classList.add('bloqueado');
+  statusTexto.textContent = "Bloqueado • Anti-Flood";
+
+  iniciarContagemCronometro(segundosBloqueio, motivoTexto, ehBloqueio10Min);
+}
+
+function encerrarBloqueioTemporario() {
+  bloqueioAtivo = false;
+  categoriaBloqueioAtual = '';
+  segundosBloqueioAtual = 0;
+
+  historicoCliquesReset = [];
+  historicoCliquesSom = [];
+  historicoToggleChat = [];
+  historicoCliquesSugestao = [];
+  ultimaSugestaoId = null;
+  repeticoesMesmaSugestao = 0;
+  contagemMensagensAleatoriasSeguidas = 0;
+
+  document.getElementById('floodLockBanner').classList.remove('ativo');
+  document.getElementById('floodTicketActions').classList.remove('ativo');
+  chatContainer.classList.remove('modo-bloqueado');
+  document.getElementById('onlineDot').classList.remove('bloqueado');
+  statusTexto.textContent = "Online • Fulfillment JDU";
+
+  aplicarEstadoVisualRobo('normal');
+  definirInteratividadeChat(true);
+  iniciarInatividade();
+
+  escreverMensagemComDigitacao("😮‍💨 Pronto, já recuperei o fôlego! Vamos continuar com calma. Qual etapa você precisa agora?", obterBotoesEtapasRestantes());
+}
+
+function ativarModoPaniSenha() {
+  bloqueioAtivo = true;
+  bloqueadoPorSenha = true;
+  localStorage.setItem('dora_flood_pani', 'true');
+
+  definirInteratividadeChat(false);
+  aplicarEstadoVisualRobo('pani');
+
+  chatContainer.classList.add('modo-bloqueado');
+  document.getElementById('onlineDot').classList.add('bloqueado');
+  statusTexto.textContent = "PANI • Bloqueado por Senha";
+
+  const banner = document.getElementById('floodLockBanner');
+  const titleEl = document.getElementById('floodLockTitle');
+  const descEl = document.getElementById('floodLockDesc');
+  const timerEl = document.getElementById('floodTimerDisplay');
+  const ticketEl = document.getElementById('floodTicketActions');
+  const passEl = document.getElementById('floodPasswordArea');
+
+  banner.classList.add('ativo');
+  timerEl.style.display = 'none';
+  ticketEl.classList.add('ativo');
+  passEl.classList.add('ativo');
+
+  titleEl.textContent = "🚨 PANI NO SISTEMA — Chat Travado por Flood";
+  descEl.innerHTML = "O chat atingiu o limite máximo de reincidência e entrou em <b>modo de segurança</b>.<br>Peça ao responsável para desbloquear com a senha ou abra um ticket:";
+
+  playDoraBeep(190, 0.25);
+}
+
+function verificarSenhaDesbloqueio() {
+  const inputSenha = document.getElementById('floodPasswordInput');
+  const valor = inputSenha.value.trim();
+
+  if (valor === SENHA_DESBLOQUEIO_PANI) {
+    inputSenha.value = '';
+    bloqueioAtivo = false;
+    bloqueadoPorSenha = false;
+    categoriaBloqueioAtual = '';
+    segundosBloqueioAtual = 0;
+    nivelPunicaoAtual = 0;
+    localStorage.removeItem('dora_flood_pani');
+    localStorage.setItem('dora_flood_nivel', '0');
+
+    historicoCliquesReset = [];
+    historicoCliquesSom = [];
+    historicoToggleChat = [];
+    historicoCliquesSugestao = [];
+    ultimaSugestaoId = null;
+    repeticoesMesmaSugestao = 0;
+    contagemMensagensAleatoriasSeguidas = 0;
+
+    document.getElementById('floodLockBanner').classList.remove('ativo');
+    document.getElementById('floodPasswordArea').classList.remove('ativo');
+    document.getElementById('floodTicketActions').classList.remove('ativo');
+    chatContainer.classList.remove('modo-bloqueado');
+    document.getElementById('onlineDot').classList.remove('bloqueado');
+    statusTexto.textContent = "Online • Fulfillment JDU";
+
+    aplicarEstadoVisualRobo('normal');
+    definirInteratividadeChat(true);
+    playDoraBeep(740, 0.1);
+    iniciarInatividade();
+
+    escreverMensagemComDigitacao("🔓 <b>Sistema desbloqueado pelo responsável!</b> Contador zerado. Como posso ajudar na operação?", obterBotoesEtapasRestantes());
+  } else {
+    inputSenha.value = '';
+    playDoraBeep(180, 0.15);
+    gsap.fromTo("#floodPasswordInput", { x: -6 }, { x: 6, duration: 0.08, repeat: 3, yoyo: true, onComplete: () => gsap.set("#floodPasswordInput", { x: 0 }) });
+  }
+}
+
+function registrarCliqueReset() {
+  if (bloqueioAtivo || bloqueadoPorSenha) return;
+  historicoCliquesReset.push(Date.now());
+  historicoCliquesReset = limparJanelaTempo(historicoCliquesReset, 10000);
+  if (historicoCliquesReset.length >= LIMITE_FLOOD_GERAL) {
+    acionarBloqueioFlood("5 cliques seguidos no botão reiniciar", "reset");
+    return;
+  }
+  limparChatManual();
+}
+
+function registrarCliqueSom() {
+  if (bloqueioAtivo || bloqueadoPorSenha) return;
+  historicoCliquesSom.push(Date.now());
+  historicoCliquesSom = limparJanelaTempo(historicoCliquesSom, 10000);
+  if (historicoCliquesSom.length >= LIMITE_FLOOD_GERAL) {
+    acionarBloqueioFlood("5 alternâncias seguidas no botão de áudio", "som");
+    return;
+  }
+  alternarSom();
+}
+
+function acionarSugestao(callbackAcao, sugestaoId = 'sug_generica', etapaNumero = null) {
+  if (bloqueadoPorSenha) return;
+
+  if (bloqueioAtivo) {
+    if (categoriaBloqueioAtual === 'sugestao') {
+      acionarBloqueioFlood("nova tentativa de usar sugestão durante o bloqueio", "sugestao", true);
+    }
+    return;
+  }
+
+  // Se a etapa já foi escolhida/concluída (chip escurecido), conta apenas como +1 aviso de flood
+  if (etapaNumero !== null && etapasAcessadas.has(etapaNumero)) {
+    contagemMensagensAleatoriasSeguidas++;
+    if (contagemMensagensAleatoriasSeguidas >= LIMITE_FLOOD_GERAL) {
+      acionarBloqueioFlood("5 repetições em etapas já concluídas", "etapa_repetida");
+      return;
+    }
+    const etObj = TODAS_ETAPAS.find(e => e.id === etapaNumero);
+    escreverMensagemComDigitacao(
+      `ℹ️ A etapa <b>${etObj ? etObj.label : 'selecionada'}</b> já foi concluída e removida das sugestões (<b>${contagemMensagensAleatoriasSeguidas}/${LIMITE_FLOOD_GERAL} avisos</b>). Escolha uma das etapas pendentes abaixo ou reinicie o chat se quiser rever tudo:`,
+      obterBotoesEtapasRestantes()
+    );
+    return;
+  }
+
+  if (ultimaSugestaoId === sugestaoId) {
+    repeticoesMesmaSugestao++;
+  } else {
+    ultimaSugestaoId = sugestaoId;
+    repeticoesMesmaSugestao = 1;
+  }
+
+  if ((estaDigitandoResposta && repeticoesMesmaSugestao >= 2) || repeticoesMesmaSugestao >= LIMITE_FLOOD_SUGESTAO) {
+    acionarBloqueioFlood("repetição da mesma sugestão (cronômetro zerado para esta categoria)", "sugestao", true);
+    return;
+  }
+
+  historicoCliquesSugestao.push(Date.now());
+  historicoCliquesSugestao = limparJanelaTempo(historicoCliquesSugestao, 6000);
+  if (historicoCliquesSugestao.length >= LIMITE_FLOOD_SUGESTAO) {
+    acionarBloqueioFlood("3 sugestões enviadas em sequência rápida", "sugestao", true);
+    return;
+  }
+
+  callbackAcao();
+}
+
+/* ============================================================================
+   CONTROLE DE ESTADO, PULO DE ETAPA, CHIPS ESCURECIDOS E INATIVIDADE
+   ============================================================================ */
+const chatContainer = document.getElementById('chatContainer');
+const chatMessagesWrapper = document.getElementById('chatMessagesWrapper');
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+const hintClick = document.getElementById('hintClick');
+const statusTexto = document.getElementById('statusTexto');
+
+let chatAberto = false;
+let primeiraAbertura = true;
+let primeiraMensagemEnviada = false;
+let chatEncerrado = false;
+
+let timerInatividadePergunta = null;
+let timerInatividadeFechar10s = null;
+let etapasAcessadas = new Set();
+let ultimaEtapaAcessada = null;
+let puloPendente = null; // Guarda estado caso a DORA pergunte "Sim ou Não" sobre pulo de etapa
+
+const TODAS_ETAPAS = [
+  { id: 1, label: "1️⃣ E-mail & Planilhas" },
+  { id: 2, label: "2️⃣ ICS Integrated" },
+  { id: 3, label: "3️⃣ Senior WMS" },
+  { id: 4, label: "4️⃣ Alocação & Erros" },
+  { id: 5, label: "5️⃣ Inventário & Final" }
+];
+
+function atualizarAparenciaChipsSugestao() {
+  TODAS_ETAPAS.forEach(et => {
+    const chip = document.getElementById(`chip-etapa-${et.id}`);
+    if (chip) {
+      chip.classList.toggle('chip-usada', etapasAcessadas.has(et.id));
+    }
+  });
+}
+
+function obterBotoesEtapasRestantes() {
+  const restantes = TODAS_ETAPAS.filter(et => !etapasAcessadas.has(et.id));
+  if (restantes.length === 0) {
+    return [
+      { texto: "🔄 Rever todas as etapas", acao: () => acionarSugestao(() => { etapasAcessadas.clear(); ultimaEtapaAcessada = null; atualizarAparenciaChipsSugestao(); mostrarMenuEtapas(); }, 'sug_rever') },
+      { texto: "👤 Contato / Suporte", acao: () => acionarSugestao(() => clicarContato(), 'sug_contato') }
+    ];
+  }
+  return restantes.map(et => ({
+    texto: et.label,
+    acao: () => acionarSugestao(() => solicitarEtapa(et.id), `sug_etapa_${et.id}`, et.id)
+  }));
+}
+
+function obterSaudacao() {
+  const hora = new Date().getHours();
+  if (hora >= 5 && hora < 12) return "Bom dia";
+  if (hora >= 12 && hora < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
+function obterHoraFormatada() {
+  return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function obterDataCabecalho() {
+  return new Date().toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  });
+}
+
+function iniciarInatividade() {
+  if (!chatAberto || chatEncerrado || bloqueioAtivo || bloqueadoPorSenha) return;
+  clearTimeout(timerInatividadePergunta);
+  clearTimeout(timerInatividadeFechar10s);
+
+  timerInatividadePergunta = setTimeout(() => {
+    if (!chatAberto || chatEncerrado || bloqueioAtivo || bloqueadoPorSenha) return;
+    escreverMensagemComDigitacao("⏳ Ainda está presente? Se não houver resposta, encerrarei e resetarei o chat em <b>10 segundos</b>.", [
+      { texto: "👋 Sim, estou aqui", acao: () => confirmarPresenca() }
+    ], () => {
+      timerInatividadeFechar10s = setTimeout(() => {
+        if (chatAberto && !chatEncerrado && !bloqueioAtivo) {
+          chatEncerrado = true;
+          chatInput.disabled = true;
+          alternarChat(true);
+        }
+      }, 10 * 1000);
+    });
+  }, 3 * 60 * 1000);
+}
+
+function confirmarPresenca() {
+  if (chatEncerrado || bloqueioAtivo) return;
+  clearTimeout(timerInatividadeFechar10s);
+  adicionarMensagemUser("Sim, estou aqui");
+  resetInatividade();
+  setTimeout(() => {
+    escreverMensagemComDigitacao("Perfeito! Continuamos por aqui. Qual etapa do processo deseja consultar?", obterBotoesEtapasRestantes());
+  }, 350);
+}
+
+function resetInatividade() {
+  if (!chatAberto || chatEncerrado || bloqueioAtivo || bloqueadoPorSenha) return;
+  iniciarInatividade();
+}
+
+function limparChatManual() {
+  if (bloqueioAtivo || bloqueadoPorSenha) return;
+  resetarConversa();
+  const saudacao = obterSaudacao();
+  escreverMensagemComDigitacao(`${saudacao}! Sou <b>DORA</b> seu assistente de dev.\n\nConversa reiniciada! Escolha uma das <b>5 etapas do processo</b> abaixo:`, obterBotoesEtapasRestantes());
+  iniciarInatividade();
+}
+
+function resetarConversa() {
+  clearTimeout(timerInatividadePergunta);
+  clearTimeout(timerInatividadeFechar10s);
+  chatMessages.innerHTML = '';
+  primeiraAbertura = true;
+  primeiraMensagemEnviada = false;
+  chatEncerrado = false;
+  estaDigitandoResposta = false;
+  chatInput.disabled = false;
+  etapasAcessadas.clear();
+  ultimaEtapaAcessada = null;
+  puloPendente = null;
+  atualizarAparenciaChipsSugestao();
+}
+
+function alternarChat(ignorarContagemFlood = false) {
+  if (!ignorarContagemFlood && !bloqueioAtivo && !bloqueadoPorSenha) {
+    historicoToggleChat.push(Date.now());
+    historicoToggleChat = limparJanelaTempo(historicoToggleChat, 12000);
+    if (historicoToggleChat.length >= LIMITE_FLOOD_GERAL) {
+      if (!chatAberto) {
+        chatAberto = true;
+        chatContainer.classList.add('ativo');
+        gsap.to(chatContainer, { opacity: 1, scale: 1, y: 0, duration: 0.3 });
+        gsap.to(hintClick, { opacity: 0, duration: 0.2, onComplete: () => hintClick.style.display = 'none' });
+      }
+      acionarBloqueioFlood("5 ações seguidas de abrir e fechar o chat", "toggle_chat");
+      return;
+    }
+  }
+
+  chatAberto = !chatAberto;
+  if (chatAberto) {
+    chatContainer.classList.add('ativo');
+    gsap.to(chatContainer, {
+      opacity: 1,
+      scale: 1,
+      y: 0,
+      duration: 0.35,
+      ease: "back.out(1.2)"
+    });
+    gsap.to(hintClick, { opacity: 0, duration: 0.2, onComplete: () => hintClick.style.display = 'none' });
+
+    if (bloqueadoPorSenha) {
+      ativarModoPaniSenha();
+      return;
+    }
+
+    piscarOlhos(true);
+    iniciarInatividade();
+    
+    if (primeiraAbertura) {
+      primeiraAbertura = false;
+      setTimeout(() => {
+        const saudacao = obterSaudacao();
+        const mensagemInicial = `${saudacao}! Sou <b>DORA</b> seu assistente de dev\n\nEscolha uma das <b>5 etapas do processo</b> abaixo ou pergunte diretamente sobre e-mail, ICS, Senior WMS, erros, inventário ou contato.`;
+        escreverMensagemComDigitacao(mensagemInicial, obterBotoesEtapasRestantes());
+      }, 350);
+    }
+  } else {
+    gsap.to(chatContainer, {
+      opacity: 0,
+      scale: 0.1,
+      y: 20,
+      duration: 0.25,
+      ease: "power2.in",
+      onComplete: () => {
+        chatContainer.classList.remove('ativo');
+        if (!bloqueioAtivo && !bloqueadoPorSenha) {
+          resetarConversa();
+        }
+        hintClick.style.display = 'block';
+        gsap.to(hintClick, { opacity: 1, duration: 0.25 });
+      }
+    });
+  }
+}
+
+function mostrarMenuEtapas() {
+  escreverMensagemComDigitacao("Selecione uma das etapas disponíveis abaixo:", obterBotoesEtapasRestantes());
+}
+
+/* ============================================================================
+   RENDERIZAÇÃO DE MENSAGENS COM LIP-SYNC REALISTA
+   ============================================================================ */
+function rolarParaBaixo() {
+  chatMessagesWrapper.scrollTop = chatMessagesWrapper.scrollHeight;
+}
+
+function escreverMensagemComDigitacao(htmlTexto, botoesOpcoes = null, callback) {
+  const bubbleId = 'msg-' + Date.now() + Math.floor(Math.random() * 100);
+  const horaEnvio = obterHoraFormatada();
+  
+  const msgDiv = document.createElement('div');
+  msgDiv.className = 'message robot';
+  msgDiv.innerHTML = `
+    <div class="msg-content-wrapper">
+      <div class="msg-avatar robot-av"><img src="https://i.ibb.co/1WhGX5D/foto-robo.png" alt="DORA"></div>
+      <div class="msg-bubble-wrapper" style="max-width: 100%;">
+        <div class="msg-bubble" id="${bubbleId}"></div>
+        <div id="options-${bubbleId}" class="inline-options"></div>
+      </div>
+    </div>
+    <div class="msg-timestamp">${horaEnvio}</div>
+  `;
+  chatMessages.appendChild(msgDiv);
+  gsap.from(msgDiv, { opacity: 0, y: 10, duration: 0.25, ease: "power2.out" });
+  rolarParaBaixo();
+
+  const bubbleElement = document.getElementById(bubbleId);
+  const optionsContainer = document.getElementById(`options-${bubbleId}`);
+  
+  const tokens = [];
+  let inTag = false;
+  let currentTag = "";
+  let textBuffer = "";
+  
+  for (let c = 0; c < htmlTexto.length; c++) {
+    const char = htmlTexto[c];
+    if (char === '<') {
+      if (textBuffer.length > 0) {
+        for (const t of textBuffer) tokens.push(t);
+        textBuffer = "";
+      }
+      inTag = true;
+      currentTag = '<';
+    } else if (char === '>' && inTag) {
+      currentTag += '>';
+      tokens.push(currentTag);
+      currentTag = '';
+      inTag = false;
+    } else if (inTag) {
+      currentTag += char;
+    } else {
+      textBuffer += char;
+    }
+  }
+  if (textBuffer.length > 0) {
+    for (const t of textBuffer) tokens.push(t);
+  }
+
+  let currentHTML = "";
+  let tokenIndex = 0;
+  estaDigitandoResposta = true;
+  if (!bloqueioAtivo) statusTexto.textContent = "Falando...";
+
+  function digitar() {
+    if (bloqueioAtivo || bloqueadoPorSenha) {
+      bubbleElement.innerHTML = htmlTexto;
+      estaDigitandoResposta = false;
+      return;
+    }
+
+    if (tokenIndex < tokens.length) {
+      const token = tokens[tokenIndex];
+      currentHTML += token;
+      bubbleElement.innerHTML = currentHTML;
+      tokenIndex++;
+      rolarParaBaixo();
+      
+      const isTag = token.startsWith('<');
+      if (!isTag) {
+        articularBocaPorCaractere(token);
+      }
+
+      let delay = isTag ? 0 : (16 + Math.random() * 12);
+      if (!isTag && /[.!?]/.test(token)) delay += 95;
+      if (!isTag && token === ',') delay += 45;
+
+      setTimeout(digitar, delay);
+    } else {
+      estaDigitandoResposta = false;
+      finalizarFalaBoca();
+      if (!bloqueioAtivo) statusTexto.textContent = "Online • Fulfillment JDU";
+
+      if (botoesOpcoes && botoesOpcoes.length > 0) {
+        botoesOpcoes.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.className = `inline-btn ${opt.classe || ''}`;
+          btn.textContent = opt.texto;
+          btn.onclick = (e) => opt.acao(e.target);
+          optionsContainer.appendChild(btn);
+        });
+        rolarParaBaixo();
+      }
+      if (callback) callback();
+    }
+  }
+
+  digitar();
+}
+
+function adicionarMensagemUser(texto) {
+  if (chatEncerrado || bloqueioAtivo || bloqueadoPorSenha) return;
+  resetInatividade();
+
+  if (!primeiraMensagemEnviada) {
+    primeiraMensagemEnviada = true;
+    const dateDiv = document.createElement('div');
+    dateDiv.className = 'chat-date-separator';
+    dateDiv.textContent = obterDataCabecalho();
+    chatMessages.appendChild(dateDiv);
+  }
+
+  const horaEnvio = obterHoraFormatada();
+  const userDiv = document.createElement('div');
+  userDiv.className = 'message user';
+  userDiv.innerHTML = `
+    <div class="msg-content-wrapper">
+      <div class="msg-avatar user-av">👤</div>
+      <div class="msg-bubble">${escaparHTML(texto)}</div>
+    </div>
+    <div class="msg-timestamp">${horaEnvio}</div>
+  `;
+  chatMessages.appendChild(userDiv);
+  gsap.from(userDiv, { opacity: 0, y: 10, duration: 0.25, ease: "power2.out" });
+  rolarParaBaixo();
+}
+
+function copiarTexto(texto, btnEl) {
+  navigator.clipboard.writeText(texto);
+  const original = btnEl.textContent;
+  btnEl.textContent = "✓ Copiado!";
+  setTimeout(() => btnEl.textContent = original, 1800);
+}
+
+/* ============================================================================
+   INTERCEPTAÇÃO DE PULO DE ETAPA + BASE DE CONHECIMENTO (5 ETAPAS)
+   ============================================================================ */
+function solicitarEtapa(numeroDesejado) {
+  if (chatEncerrado || bloqueioAtivo || bloqueadoPorSenha) return;
+  resetInatividade();
+
+  // Se já foi concluída, trata na regra de repetição (entra nos avisos de flood)
+  if (etapasAcessadas.has(numeroDesejado)) {
+    contagemMensagensAleatoriasSeguidas++;
+    if (contagemMensagensAleatoriasSeguidas >= LIMITE_FLOOD_GERAL) {
+      acionarBloqueioFlood("5 repetições em etapas já concluídas", "etapa_repetida");
+      return;
+    }
+    const etObj = TODAS_ETAPAS.find(e => e.id === numeroDesejado);
+    escreverMensagemComDigitacao(
+      `ℹ️ A etapa <b>${etObj ? etObj.label : numeroDesejado}</b> já foi consultada e removida da fila (<b>${contagemMensagensAleatoriasSeguidas}/${LIMITE_FLOOD_GERAL} avisos</b>). Escolha uma das etapas pendentes abaixo:`,
+      obterBotoesEtapasRestantes()
+    );
+    return;
+  }
+
+  // Descobre qual é a primeira etapa pendente na sequência correta
+  const primeiraPendente = TODAS_ETAPAS.find(et => !etapasAcessadas.has(et.id));
+
+  // Se a pessoa está pulando uma ou mais etapas anteriores
+  if (primeiraPendente && numeroDesejado > primeiraPendente.id) {
+    const etapaAlvoObj = TODAS_ETAPAS.find(e => e.id === numeroDesejado);
+    puloPendente = {
+      etapaAlvo: numeroDesejado,
+      etapaCorreta: primeiraPendente.id
+    };
+
+    adicionarMensagemUser(etapaAlvoObj.label);
+    setTimeout(() => {
+      escreverMensagemComDigitacao(
+        `⚠️ Notei que você pulou a <b>${primeiraPendente.label}</b> para ir direto na <b>${etapaAlvoObj.label}</b>.\n\nVocê realmente quer pular o processo porque está apenas observando, ou clicou sem querer?`,
+        [
+          {
+            texto: "✅ Sim
+            acao: () => responderConfirmacaoPulo(true)
+          },
+          {
+            texto: "↩️ Não",
+            classe: "btn-danger",
+            acao: () => responderConfirmacaoPulo(false)
+          }
+        ]
+      );
+    }, 300);
+    return;
+  }
+
+  // Seguiu a ordem normal
+  puloPendente = null;
+  clicarEtapa(numeroDesejado, true);
+}
+
+function responderConfirmacaoPulo(confirmouPulo) {
+  if (!puloPendente || chatEncerrado || bloqueioAtivo) return;
+  const { etapaAlvo, etapaCorreta } = puloPendente;
+  puloPendente = null;
+
+  if (confirmouPulo) {
+    adicionarMensagemUser("Sim, estou apenas observando, quero apenas pular processo");
+    setTimeout(() => {
+      clicarEtapa(etapaAlvo, false);
+    }, 300);
+  } else {
+    adicionarMensagemUser("Não, desculpe fiz desatento");
+    setTimeout(() => {
+      escreverMensagemComDigitacao("Sem problemas! Vamos retomar pela etapa certa na sequência:", null, () => {
+        setTimeout(() => clicarEtapa(etapaCorreta, false), 300);
+      });
+    }, 300);
+  }
+}
+
+function clicarEtapa(numero, registrarMensagemUsuario = true) {
+  if (chatEncerrado || bloqueioAtivo || bloqueadoPorSenha) return;
+  resetInatividade();
+  contagemMensagensAleatoriasSeguidas = 0;
+  etapasAcessadas.add(numero);
+  ultimaEtapaAcessada = numero;
+  atualizarAparenciaChipsSugestao();
+
+  if (numero === 1) {
+    if (registrarMensagemUsuario) adicionarMensagemUser("1️⃣ E-mail & Planilhas");
+    setTimeout(() => {
+      const msg = "📧 <b>Etapa 1 — E-mail & Planilhas:</b>\n\n" +
+        "1. Você vai receber um <b>e-mail do time de devolução</b> com a planilha em anexo (ex.: <code>BOOK 21.xlsx</code>).\n" +
+        "2. <b>Verifique no corpo do e-mail se a alocação será na Rua 01 ou Rua 02</b> — essa informação define para onde os pallets irão subir.\n" +
+        "3. Padronize o arquivo com as abas <b>Relação</b> e <b>ICS</b>:\n" +
+        "   • Aba <b>Relação</b>: <code>Lote/Master</code> | <code>Pallet</code> | <code>Altura</code>\n" +
+        "   • Aba <b>ICS</b>: <code>Produto/Nome fantasia</code> | <code>AWB</code> | <code>Lote/ID AWB Master</code>\n\n" +
+        "⚠️ <b>Regra da Rua 02 lado ímpar:</b> Pallets com status de <i>Recusas, Rejeitados, Devolvido remetente, Extravio, Sinistro ou Status finalizadores</i> devem ter a coluna <b>Produto/Nome Fantasia</b> alterada para <b>GRIS - JDU</b>. Na Rua 01 segue com o nome original do download.";
+
+      const botoes = [
+        { texto: "📋 Copiar GRIS - JDU", acao: (btn) => copiarTexto("GRIS - JDU", btn) },
+        ...obterBotoesEtapasRestantes()
+      ];
+      escreverMensagemComDigitacao(msg, botoes);
+    }, 350);
+
+  } else if (numero === 2) {
+    if (registrarMensagemUsuario) adicionarMensagemUser("2️⃣ ICS Integrated");
+    setTimeout(() => {
+      const msg = "🌐 <b>Etapa 2 — ICS Integrated (Busca por Lote):</b>\n\n" +
+        "1. Acesse o portal <b>ICS Integrated</b> > <b>Relatórios</b> > <b>Busca por Lote</b>.\n" +
+        "2. Pegue os códigos da aba <i>Relação</i> e cole nas colunas correspondentes (<b>Lote</b> ou <b>AWB Master</b>). Se for <b>Lacre</b>, cole em <i>AWB Master</i> e marque a checkbox <i>Lacre</i>.\n" +
+        "3. Na parte inferior, marque obrigatoriamente os 5 campos:\n" +
+        "   • <b>Nome Fantasia do Cliente</b>\n" +
+        "   • <b>AWB</b>\n" +
+        "   • <b>ID AWB Master</b>\n" +
+        "   • <b>Número Lote</b>\n" +
+        "   • <b>Lacre</b>\n" +
+        "4. Clique em <b>Prosseguir</b>, baixe o relatório e preencha a aba <code>ICS.xlsx</code>.";
+
+      const botoes = [
+        { texto: "🌐 Abrir Portal ICS", acao: () => window.open("https://ics.totalexpress.com.br/index.php", "_blank") },
+        ...obterBotoesEtapasRestantes()
+      ];
+      escreverMensagemComDigitacao(msg, botoes);
+    }, 350);
+
+  } else if (numero === 3) {
+    if (registrarMensagemUsuario) adicionarMensagemUser("3️⃣ Senior WMS");
+    setTimeout(() => {
+      const msg = "📦 <b>Etapa 3 — Extrações no Senior WMS:</b>\n\n" +
+        "<b>1. Locais de Armazenagem (Posições Vazias):</b>\n" +
+        "   • Acesse <b>Cadastro > Armazém > Armazém</b> > selecione <b>TOTAL EXPRESS - JUNDIAI</b> > clique em <b>Locais de Armazenagem</b>.\n" +
+        "   • Filtre por: <b>Estoque: Não</b> | <b>Ativo: Sim</b> | <b>Bloco: PP</b> e exporte em <code>.csv</code> (Separado por Vírgulas).\n\n" +
+        "<b>2. Estoque Local por Lote:</b>\n" +
+        "   • Acesse <b>Consulta > Estoque > Estoque Local Por Lote</b>.\n" +
+        "   • Clique em <b>Filtrar Depositante</b> e selecione <code>TEX COURIER S.A | DEVOLUÇÃO JDU</code>.\n" +
+        "   • Exporte em <code>.csv</code> (Separado por Vírgulas).";
+
+      const botoes = [
+        { texto: "🌐 Abrir Senior WMS", acao: () => window.open("https://texcoprd.seniorcloud.com.br/siltwms/", "_blank") },
+        { texto: "📋 Copiar Depositante", acao: (btn) => copiarTexto("TEX COURIER S.A | DEVOLUÇÃO JDU", btn) },
+        ...obterBotoesEtapasRestantes()
+      ];
+      escreverMensagemComDigitacao(msg, botoes);
+    }, 350);
+
+  } else if (numero === 4) {
+    if (registrarMensagemUsuario) adicionarMensagemUser("4️⃣ Alocação & Erros");
+    setTimeout(() => {
+      const msg = "📍 <b>Etapa 4 — Alocação Automática, Erros & Arquivos:</b>\n\n" +
+        "1. Importe <b>Armazém</b> e <b>Estoque Local</b> no botão 📥 do sistema, confira <b>Códigos Clientes</b> e importe <b>Relação</b> e <b>ICS</b>.\n" +
+        "2. Confira o painel <b>🚨 Erros</b>:\n" +
+        "   • <i>LOTE DUPLICADO / NÃO LOCALIZADO NO ICS</i>\n" +
+        "   • <i>FORMATAÇÃO</i> (pontos, vírgulas ou hífens divergentes)\n" +
+        "   • <i>DEVOLVER, CADASTRAR NO SENIOR</i> (solicitar cadastro por e-mail antes de subir)\n" +
+        "3. Na aba <b>Alocação Automática</b>, selecione Rua e Lado e clique em <b>Executar Alocação</b>.\n" +
+        "4. Na aba <b>Saída</b> (itens já com saldo no Senior): se a AWB não estiver fisicamente no pallet antigo, retire sistemicamente para <code>DEV010010101</code>.\n" +
+        "5. Copie a tabela <b>Pallet + Endereço</b> para o Outlook e baixe <code>INV_v2JDU...INVDET</code> e <code>LOCAIS.TXT</code> na aba <b>Concatenar</b>.";
+
+      const botoes = [
+        { texto: "📋 Copiar DEV010010101", acao: (btn) => copiarTexto("DEV010010101", btn) },
+        ...obterBotoesEtapasRestantes()
+      ];
+      escreverMensagemComDigitacao(msg, botoes);
+    }, 350);
+
+  } else if (numero === 5) {
+    if (registrarMensagemUsuario) adicionarMensagemUser("5️⃣ Inventário & Final");
+    setTimeout(() => {
+      const msg = "✅ <b>Etapa 5 — Cadastro de Inventário no Senior & Validação Final:</b>\n\n" +
+        "1. No Senior WMS: <b>Inventário > Inventário > Cadastrar</b>.\n" +
+        "   • Descrição: <code>INV ( DEV ) - data</code> (ex.: <i>INV ( DEV ) - 09.28</i>)\n" +
+        "   • Aba <b>Inventário Terceirizado</b>: Marque <i>Terceirizado</i> e preencha <code>TOTAL EXPRESS</code>.\n" +
+        "2. Clique em <b>Vincular Usuários</b> (<b>obrigatório 2 usuários</b>) e <b>Vincular Depositantes</b> (<code>TEX COURIER S.A | DEVOLUÇÃO JDU</code>).\n" +
+        "3. No menu <b>>></b>: <b>Importar Locais de Contagem</b> > suba <code>LOCAIS.TXT</code> > aguarde <i>SUCESSO</i> > clique em <b>Liberar Contagem</b>.\n" +
+        "4. Em <b>Integração > Integração de Arquivo > Importação Manual</b>: suba o <code>.INVDET</code> informando o depositante de Devolução JDU.\n" +
+        "5. Volte ao Inventário > menu <b>>></b> > <b>Importar Inventário</b> > <b>Bloquear Contagem</b> > <b>Atualizar Estoque</b>.\n" +
+        "6. Por fim, exporte o <i>Estoque Local por Lote</i> atualizado e importe na aba <b>Validação Final</b> para confirmar todos em verde (<b>No senior</b>).";
+
+      const botoes = [
+        { texto: "📋 Copiar INV ( DEV ) - ", acao: (btn) => copiarTexto("INV ( DEV ) - ", btn) },
+        ...obterBotoesEtapasRestantes()
+      ];
+      escreverMensagemComDigitacao(msg, botoes);
+    }, 350);
+  }
+}
+
+function clicarEditarLayout() {
+  if (chatEncerrado || bloqueioAtivo || bloqueadoPorSenha) return;
+  resetInatividade();
+  contagemMensagensAleatoriasSeguidas = 0;
+  adicionarMensagemUser("⚙️ Editar Layout Senior");
+
+  setTimeout(() => {
+    const msg = "⚙️ <b>Como Editar e Salvar o Layout no Senior WMS:</b>\n\n" +
+      "Esse ajuste deixa a coluna <b>Estoque</b> em primeiro lugar para facilitar o filtro diário:\n\n" +
+      "1. Dentro do Senior WMS, acesse <b>Cadastro > Armazém > Armazém</b> > <b>TOTAL EXPRESS - JUNDIAI</b> > <b>Locais de Armazenagem</b>.\n" +
+      "2. Na barra inferior da tabela, clique no ícone de disquete (<b>Salvar Layout</b>).\n" +
+      "3. Na janela <i>Cadastro de Ordenação de Grid</i>, clique sobre o item <b>Estoque</b> e pressione <b>Aumentar Prioridade</b> até ele ficar na posição <b>1</b>.\n" +
+      "4. Clique em <b>Salvar Layout</b>, deslogue e logue novamente no Senior WMS para aplicar.";
+
+    escreverMensagemComDigitacao(msg, obterBotoesEtapasRestantes());
+  }, 350);
+}
+
+function clicarContato(contextoAjuda = false) {
+  if (chatEncerrado || bloqueioAtivo || bloqueadoPorSenha) return;
+  resetInatividade();
+  contagemMensagensAleatoriasSeguidas = 0;
+  if (!contextoAjuda) adicionarMensagemUser("👤 Contato");
+
+  setTimeout(() => {
+    const prefixo = contextoAjuda
+      ? "🎫 <b>Suporte Operacional & Abertura de Ticket:</b>\n\nPara casos específicos ou travamentos no processo, <b>abra um ticket</b> para formalizar o atendimento e acione o analista responsável pelo Teams ou E-mail:\n\n"
+      : "👤 <b>Analista de Processos Operacionais:</b>\n\n";
+
+    const dadosContato = prefixo +
+      "• <b>Nome:</b> Jhonatan Caetano da Silva\n" +
+      "• <b>E-mail (Outlook):</b> jhonatan.caetano@totalexpress.com.br\n" +
+      "• <b>Teams:</b> jhonatan.caetano@totalexpress.com.br\n" +
+      "• <b>Unidade:</b> Total Express — Fulfillment Jundiaí\n\n" +
+      "💡 <i>Lembre-se de abrir o ticket informando o lote, AWB ou print da tela para agilizar a tratativa.</i>";
+
+    escreverMensagemComDigitacao(dadosContato, [
+      { texto: "💬 Chamar no Teams", classe: "btn-teams", acao: () => window.open("msteams://l/chat/0/0?users=jhonatan.caetano@totalexpress.com.br", "_blank") },
+      { texto: "📧 Enviar E-mail", acao: () => window.open("ms-outlook://compose?to=jhonatan.caetano@totalexpress.com.br&subject=Ticket%20Suporte%20-%20Devolu%C3%A7%C3%A3o%20JDU", "_blank") },
+      { texto: "📋 Copiar Contato", acao: (btn) => copiarTexto("jhonatan.caetano@totalexpress.com.br", btn) }
+    ]);
+  }, 350);
+}
+
+/* ============================================================================
+   PROCESSAMENTO DE TEXTO LIVRE (SAUDAÇÕES, PULO, REPETIÇÃO E ESCOPO)
+   ============================================================================ */
+const BASE_TOPICOS_PROCESSO = [
+  {
+    etapaId: 1,
+    titulo: "1️⃣ E-mail & Planilhas (BOOK 21 / Rua 01 e Rua 02)",
+    palavras: ["email", "e-mail", "book", "planilha", "relacao", "gris", "rua 01", "rua 1", "rua 02", "rua 2", "impar", "recusa", "sinistro", "extravio", "etapa 1"],
+    acao: () => solicitarEtapa(1),
+    resumo: "Recebimento do e-mail com BOOK 21.xlsx, conferência de Rua 01 ou Rua 02 no corpo do e-mail e regra GRIS - JDU para Rua 02 lado ímpar."
+  },
+  {
+    etapaId: 2,
+    titulo: "2️⃣ ICS Integrated (Busca por Lote)",
+    palavras: ["ics", "integrated", "busca por lote", "lacre", "awb master", "prosseguir", "etapa 2"],
+    acao: () => solicitarEtapa(2),
+    resumo: "Consulta em Relatórios > Busca por Lote no ICS Integrated marcando os 5 campos obrigatórios."
+  },
+  {
+    etapaId: 3,
+    titulo: "3️⃣ Senior WMS (Armazém e Estoque Local por Lote)",
+    palavras: ["senior", "wms", "armazem", "locais de armazenagem", "estoque local", "estoque", "depositante", "porta pallet", "pp", "etapa 3"],
+    acao: () => solicitarEtapa(3),
+    resumo: "Extração em CSV dos Locais de Armazenagem (Estoque: Não, Ativo: Sim, Bloco: PP) e Estoque Local por Lote (TEX COURIER S.A | DEVOLUÇÃO JDU)."
+  },
+  {
+    etapaId: null,
+    titulo: "⚙️ Editar Layout Senior WMS",
+    palavras: ["layout", "ordenacao", "grid", "disquete", "prioridade", "editar layout"],
+    acao: () => clicarEditarLayout(),
+    resumo: "Como colocar a coluna Estoque em 1º lugar na grade de Locais de Armazenagem e salvar o layout."
+  },
+  {
+    etapaId: 4,
+    titulo: "4️⃣ Alocação Automática, Erros, Saída & Concatenar",
+    palavras: ["alocacao", "erro", "erros", "duplicado", "formatacao", "cadastrar", "saida", "dev01", "dev010010101", "concatenar", "invdet", "locais.txt", "pallet", "endereco", "etapa 4"],
+    acao: () => solicitarEtapa(4),
+    resumo: "Execução da alocação por altura, tratamento de inconsistências, regra de transição DEV010010101 na Saída e geração de .INVDET / LOCAIS.TXT."
+  },
+  {
+    etapaId: 5,
+    titulo: "5️⃣ Cadastro de Inventário & Validação Final",
+    palavras: ["inventario", "terceirizado", "vincular", "contagem", "integracao", "validacao", "no senior", "fora do senior", "etapa 5"],
+    acao: () => solicitarEtapa(5),
+    resumo: "Abertura de INV ( DEV ) - data com 2 usuários vinculados, importação de LOCAIS.TXT e .INVDET, atualização de estoque e Validação Final."
+  },
+  {
+    etapaId: null,
+    titulo: "👤 Contato do Analista (Teams & Outlook)",
+    palavras: ["contato", "teams", "outlook", "jhonatan", "analista", "ticket"],
+    acao: () => clicarContato(true),
+    resumo: "Abertura de ticket e contato direto via Microsoft Teams e Outlook com Jhonatan Caetano da Silva."
+  }
+];
+
+function ajudarOndeParou() {
+  const pendentes = TODAS_ETAPAS.filter(et => !etapasAcessadas.has(et.id));
+
+  if (etapasAcessadas.size === 0) {
+    escreverMensagemComDigitacao(
+      "👋 Vamos começar do início! Você ainda não iniciou nenhuma etapa.\n\nO primeiro passo é a <b>1️⃣ E-mail & Planilhas</b> (recebimento do <code>BOOK 21.xlsx</code> e conferência da Rua 01 ou Rua 02). Deseja abrir agora ou falar com o suporte?",
+      [
+        { texto: "▶️ Começar Etapa 1", acao: () => acionarSugestao(() => solicitarEtapa(1), 'sug_etapa_1', 1) },
+        { texto: "🎫 Abrir Ticket / Suporte", acao: () => acionarSugestao(() => clicarContato(true), 'sug_ticket') }
+      ]
+    );
+    return;
+  }
+
+  if (pendentes.length === 0) {
+    escreverMensagemComDigitacao(
+      "🎉 Você já passou por todas as <b>5 etapas do processo</b>!\n\nSe ficou alguma dúvida pontual ou ocorreu erro no sistema, recomendamos <b>abrir um ticket</b> e acionar o suporte pelo Teams ou E-mail:",
+      [
+        { texto: "🎫 Abrir Ticket / Suporte", acao: () => acionarSugestao(() => clicarContato(true), 'sug_ticket') },
+        { texto: "🔄 Rever todas as etapas", acao: () => acionarSugestao(() => { etapasAcessadas.clear(); ultimaEtapaAcessada = null; atualizarAparenciaChipsSugestao(); mostrarMenuEtapas(); }, 'sug_rever') }
+      ]
+    );
+    return;
+  }
+
+  const ultimaObj = TODAS_ETAPAS.find(e => e.id === ultimaEtapaAcessada);
+  const proximaObj = pendentes[0];
+
+  const textoStatus = ultimaObj
+    ? `🧭 Vi aqui que sua última etapa consultada foi a <b>${ultimaObj.label}</b>.\n\nO próximo passo na sequência é a <b>${proximaObj.label}</b>. Quer continuar por ela ou precisa abrir um ticket de suporte?`
+    : `🧭 Você já consultou ${etapasAcessadas.size} etapa(s). A próxima etapa pendente é a <b>${proximaObj.label}</b>. Como deseja seguir?`;
+
+  escreverMensagemComDigitacao(textoStatus, [
+    { texto: `▶️ Ir para ${proximaObj.label}`, acao: () => acionarSugestao(() => solicitarEtapa(proximaObj.id), `sug_etapa_${proximaObj.id}`, proximaObj.id) },
+    { texto: "🎫 Preciso de Suporte / Ticket", acao: () => acionarSugestao(() => clicarContato(true), 'sug_ticket') }
+  ]);
+}
+
+function processarTextoLivre(textoOriginal) {
+  const normalizado = textoOriginal.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+  // Resposta digitada caso haja confirmação de pulo pendente
+  if (puloPendente) {
+    if (/^(sim|quero|pular|observando|pode pular|ss|s)[!?. ,]*$/.test(normalizado)) {
+      const { etapaAlvo } = puloPendente;
+      puloPendente = null;
+      clicarEtapa(etapaAlvo, false);
+      return;
+    }
+    if (/^(nao|desculpe|desatento|voltar|etapa certa|nn|n)[!?. ,]*$/.test(normalizado)) {
+      const { etapaCorreta } = puloPendente;
+      puloPendente = null;
+      clicarEtapa(etapaCorreta, false);
+      return;
+    }
+    puloPendente = null;
+  }
+
+  // 1. Saudações de entrada
+  if (/^(oi|ola|opa|eai|e ai|bom dia|boa tarde|boa noite|tudo bem|td bem|dora|salve|hello|hi)[!?. ,]*$/.test(normalizado)) {
+    contagemMensagensAleatoriasSeguidas = 0;
+    const saudacao = obterSaudacao();
+    escreverMensagemComDigitacao(
+      `${saudacao}! Aqui é a <b>DORA</b>, sua assistente do processo de armazém e devolução. Como posso te ajudar hoje?`,
+      obterBotoesEtapasRestantes()
+    );
+    return;
+  }
+
+  // 2. Despedidas
+  if (/^(tchau|xau|ate logo|ate mais|ate breve|valeu|vlw|obrigado|obrigada|brigado|flw|falou|fui|encerrar|fechar)[!?. ,]*$/.test(normalizado)) {
+    contagemMensagensAleatoriasSeguidas = 0;
+    escreverMensagemComDigitacao(
+      "Até mais! 👋 Bom trabalho na operação em Jundiaí. Se precisar de qualquer apoio no processo ou quiser abrir um ticket, estarei por aqui!",
+      [
+        { texto: "✕ Fechar Chat", classe: "btn-danger", acao: () => alternarChat(true) },
+        { texto: "🎫 Contato / Suporte", acao: () => acionarSugestao(() => clicarContato(true), 'sug_ticket') }
+      ]
+    );
+    return;
+  }
+
+  // 3. Continuidade ("me ajuda", "o que faço agora", "onde parei", "proximo passo")
+  if (/(me ajuda|me ajude|ajuda|socorro|o que faco|oq faco|que faco agora|onde parei|qual o proximo|proximo passo|continuar|como sigo|nao sei o que fazer|estou perdido|estou perdida)/.test(normalizado)) {
+    const temTopicoEspecifico = BASE_TOPICOS_PROCESSO.some(t =>
+      t.palavras.some(p => p !== "ajuda" && p !== "suporte" && normalizado.includes(p))
+    );
+
+    if (!temTopicoEspecifico) {
+      contagemMensagensAleatoriasSeguidas = 0;
+      ajudarOndeParou();
+      return;
+    }
+  }
+
+  // 4. Verifica correspondência com os tópicos do processo
+  const encontrados = BASE_TOPICOS_PROCESSO.filter(topico =>
+    topico.palavras.some(palavra => normalizado.includes(palavra))
+  );
+
+  if (encontrados.length > 0) {
+    // Se digitou pedindo uma etapa que já sumiu do chat (já foi escolhida uma vez), conta como um dos avisos de flood
+    if (encontrados.length === 1 && encontrados[0].etapaId && etapasAcessadas.has(encontrados[0].etapaId)) {
+      contagemMensagensAleatoriasSeguidas++;
+      if (contagemMensagensAleatoriasSeguidas >= LIMITE_FLOOD_GERAL) {
+        acionarBloqueioFlood("5 pedidos repetidos de etapas já concluídas", "etapa_repetida");
+        return;
+      }
+      escreverMensagemComDigitacao(
+        `ℹ️ A etapa <b>${encontrados[0].titulo}</b> já foi escolhida e concluída nesta sessão (<b>${contagemMensagensAleatoriasSeguidas}/${LIMITE_FLOOD_GERAL} avisos</b>). Escolha uma das etapas restantes abaixo:`,
+        obterBotoesEtapasRestantes()
+      );
+      return;
+    }
+
+    contagemMensagensAleatoriasSeguidas = 0;
+    const palavrasUsuario = normalizado.split(/\s+/).filter(w => w.length > 2);
+    const stopWords = ["como", "faco", "fazer", "onde", "qual", "quais", "sobre", "ver", "abrir", "baixar", "subir", "passo", "etapa", "processo", "devolucao", "site", "arquivo", "aba", "para", "com", "que", "por", "ajuda", "ajude", "preciso", "quero", "saber", "dora", "armazem"];
+    const temTermoDesconhecido = palavrasUsuario.some(p =>
+      !BASE_TOPICOS_PROCESSO.some(t => t.palavras.some(kw => kw.includes(p) || p.includes(kw))) &&
+      !stopWords.includes(p)
+    );
+
+    if (encontrados.length === 1 && !temTermoDesconhecido) {
+      if (/(ajuda|ajude|problema|travou|nao consigo|duvida|ticket|suporte)/.test(normalizado)) {
+        encontrados[0].acao();
+        setTimeout(() => {
+          if (bloqueioAtivo) return;
+          escreverMensagemComDigitacao(
+            "💡 Se mesmo seguindo esse passo a dúvida persistir, <b>abra um ticket</b> e fale direto com nosso analista pelo Teams ou E-mail:",
+            [
+              { texto: "🎫 Abrir Ticket / Falar no Teams ou E-mail", acao: () => acionarSugestao(() => clicarContato(true), 'sug_ticket') }
+            ]
+          );
+        }, 1600);
+        return;
+      }
+
+      encontrados[0].acao();
+      return;
+    }
+
+    const prefixo = temTermoDesconhecido
+      ? `Não encontrei nada exato como "<b>${escaparHTML(textoOriginal)}</b>", mas achei estas informações relacionadas no processo:\n\n`
+      : `Encontrei estes tópicos relacionados no processo de devolução:\n\n`;
+
+    const listaTexto = encontrados.map(item => `• <b>${item.titulo}:</b> ${item.resumo}`).join("\n\n");
+    const botoes = [
+      ...encontrados.map((item, idx) => ({
+        texto: `Abrir ${item.titulo.split("(")[0].trim()}`,
+        acao: () => acionarSugestao(item.acao, `sug_busca_${idx}`, item.etapaId)
+      })),
+      { texto: "🎫 Abrir Ticket / Suporte", acao: () => acionarSugestao(() => clicarContato(true), 'sug_ticket') }
+    ];
+
+    escreverMensagemComDigitacao(prefixo + listaTexto, botoes);
+    return;
+  }
+
+  // 5. Totalmente fora do escopo do processo -> incrementa contador (limite 5x)
+  contagemMensagensAleatoriasSeguidas++;
+  if (contagemMensagensAleatoriasSeguidas >= LIMITE_FLOOD_GERAL) {
+    acionarBloqueioFlood("5 mensagens aleatórias seguidas fora do escopo", "mensagens_aleatorias");
+    return;
+  }
+
+  escreverMensagemComDigitacao(
+    `Desculpe, isso está fora do meu alcance (${contagemMensagensAleatoriasSeguidas}/${LIMITE_FLOOD_GERAL} avisos). Sou a <b>DORA</b>, um assistente focado exclusivamente no <b>processo de devolução, armazém, ICS e Senior WMS</b> da Total Express.\n\nEscolha uma das etapas abaixo ou abra um ticket com o suporte:`,
+    [
+      ...obterBotoesEtapasRestantes(),
+      { texto: "🎫 Abrir Ticket / Suporte", acao: () => acionarSugestao(() => clicarContato(true), 'sug_ticket') }
+    ]
+  );
+}
+
+function verificarEnter(event) {
+  if (event.key === 'Enter') enviarMensagem();
+}
+
+function enviarMensagem() {
+  if (chatEncerrado || bloqueioAtivo || bloqueadoPorSenha) return;
+
+  if (estaDigitandoResposta) {
+    acionarBloqueioFlood("envio de mensagem antes de a resposta terminar", "envio_rapido");
+    return;
+  }
+
+  const texto = chatInput.value.trim();
+  if (!texto) return;
+
+  adicionarMensagemUser(texto);
+  chatInput.value = '';
+
+  setTimeout(() => {
+    processarTextoLivre(texto);
+  }, 400);
+}
+
+function escaparHTML(str) {
+  return str.replace(/[&<>'"]/g, 
+    tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+  );
+}
+</script>
+
+<script>
+/* =======================================================================
+   SCRIPT 3 - PONTE ENTRE AS CAMADAS (#wmsApp + #doraLayer)
+   ======================================================================= */
+(function () {
+  'use strict';
+
+  var doraLayer   = document.getElementById('doraLayer');
+  var chatEl      = document.getElementById('chatContainer');
+  var modalInicio = document.getElementById('modalInicio');
+
+  /* 1. Recolhe o robô quando o chat abre e restaura o modal inicial se estava adiado */
+  if (chatEl && window.MutationObserver) {
+    new MutationObserver(function () {
+      var aberto = chatEl.classList.contains('ativo');
+      doraLayer.classList.toggle('chat-aberto', aberto);
+
+      if (!aberto && modalInicio && modalInicio.dataset.doraAdiado === '1') {
+        delete modalInicio.dataset.doraAdiado;
+        modalInicio.classList.add('show');
+      }
+    }).observe(chatEl, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  /* 2. Adia o modal de importação inicial se a DORA já estiver aberta */
+  if (modalInicio && window.MutationObserver) {
+    new MutationObserver(function () {
+      if (modalInicio.classList.contains('show') &&
+          chatEl && chatEl.classList.contains('ativo')) {
+        modalInicio.classList.remove('show');
+        modalInicio.dataset.doraAdiado = '1';
+      }
+    }).observe(modalInicio, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  /* 3. Atalho Ctrl + / abre e fecha a DORA de qualquer aba */
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey && e.key === '/') {
+      e.preventDefault();
+      if (typeof window.alternarChat === 'function') window.alternarChat();
+    }
+  });
+
+  /* 4. Garante que o chat fechado nunca capture cliques do WMS */
+  if (chatEl) {
+    chatEl.addEventListener('transitionend', function () {
+      if (!chatEl.classList.contains('ativo')) {
+        chatEl.style.pointerEvents = 'none';
+      }
+    });
+  }
+})();
 </script>
 </body>
 </html>
